@@ -1,0 +1,481 @@
+#pragma kernel SurfaceNormals
+#pragma kernel SurfaceGrid
+#pragma kernel SurfaceRefit
+#pragma kernel Boundary
+#pragma kernel Seed
+#pragma kernel FreezeDrape
+#pragma kernel Predict
+#pragma kernel ProjectLinks
+#pragma kernel ProjectGraph
+#pragma kernel Limit
+#pragma kernel Separate
+#pragma kernel Contact
+#pragma kernel Reconstruct
+#pragma kernel ReconstructGroup
+#pragma kernel ResolveSurface
+#pragma kernel ResolveSurfaceGroup
+#pragma kernel RecoverSurface
+#pragma kernel RelaxSurface
+#pragma kernel RelaxGraph
+#pragma kernel SampleEdges
+#pragma kernel SampleEdgesGroup
+#pragma kernel GuardEdges
+#pragma kernel StitchSurface
+#pragma kernel WeldSurface
+#pragma multi_compile_local _ XPBD_COUPLED XPBD_REALTIME
+#pragma target 5.0
+#pragma use_dxc
+#pragma only_renderers d3d11
+
+#include "XpbdSurface.hlsl"
+
+uint QueryGroup(uint3 group)
+{
+    return group.x + group.y * 65535;
+}
+
+struct Particle
+{
+    float3 rest;
+    uint source;
+    float freedom, radius, decay, friction, gap;
+};
+
+struct Link
+{
+    uint a, b;
+    float rest, compliance;
+};
+
+struct Patch
+{
+    int a, b, c;
+    float3 offset;
+    float weight, gap;
+};
+
+StructuredBuffer<Particle> _Nodes;
+StructuredBuffer<Link> _Links;
+StructuredBuffer<Patch> _Binding;
+StructuredBuffer<uint2> _Segments;
+StructuredBuffer<float3> _Initial, _SkinFrom, _SkinTo, _BodyFrom, _BodyTo;
+RWStructuredBuffer<float3> _PreviousSurface, _CurrentSurface;
+RWStructuredBuffer<float3> _Pos, _Before, _Velocity, _Predicted, _World;
+RWStructuredBuffer<float> _Lambda;
+RWStructuredBuffer<uint> _Counts;
+RWStructuredBuffer<int> _Heads;
+RWStructuredBuffer<int4> _Chain;
+uint _ParticleCount, _RenderCount, _BodyCount, _Begin, _Batch, _FirstPass, _Mask;
+float _H, _Keep, _Retention, _T, _LastT, _Separation, _InvCell;
+float3 _Center, _LastCenter, _InertialDelta, _Acceleration;
+
+#ifdef XPBD_REALTIME
+float Divide(float a, float b) { return a / b; }
+float3 DivideVector(float3 a, float b) { return a / b; }
+float Magnitude(float3 value) { return length(value); }
+#else
+// Casting the quotient directly lets DXC substitute an approximate float divide.
+precise float Divide(float a, float b)
+{
+    precise double inverse = 1.0L / (double)b;
+    return (float)((double)a * inverse);
+}
+
+precise float3 DivideVector(float3 a, float b)
+{
+    precise double inverse = 1.0L / (double)b;
+    return (float3)((double3)a * inverse);
+}
+
+precise float Magnitude(float3 value)
+{
+    float square = SurfaceDotF(value, value);
+    if (square <= 0) return 0;
+    return (float)RefinedRoot(square);
+}
+#endif
+
+precise float3 CrossF(float3 a, float3 b)
+{
+    precise float3 result = a.yzx * b.zxy - a.zxy * b.yzx;
+    return result;
+}
+
+precise float3 Blend(float3 a, float3 b, float t)
+{
+    precise float3 right = b * t;
+    precise float3 result = mad(a, 1 - t, right);
+    return result;
+}
+
+precise float3 Goal(uint i)
+{
+    precise float3 goal = Blend(_SkinFrom[i], _SkinTo[i], _T) - _Center;
+    return goal;
+}
+
+[numthreads(64,1,1)]
+void Boundary(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= _BodyCount) return;
+    float3 a = _BodyFrom[i], b = _BodyTo[i];
+    precise float3 previous = Blend(a, b, _LastT) - _LastCenter;
+    precise float3 current = Blend(a, b, _T) - _Center;
+    _PreviousSurface[i] = previous;
+    _CurrentSurface[i] = current;
+}
+
+[numthreads(64,1,1)]
+void Seed(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= _ParticleCount) return;
+    _World[i] = _Initial[i];
+    _Pos[i] = _Initial[i] - _Center;
+    _Velocity[i] = 0;
+}
+
+[numthreads(64,1,1)]
+void FreezeDrape(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= _ParticleCount) return;
+    _Pos[i] = _World[i] - _Center;
+    _Velocity[i] = 0;
+}
+
+struct Support
+{
+    float4 plane;
+    float pressure;
+};
+RWStructuredBuffer<Support> _Supports;
+
+#if defined(XPBD_COUPLED) || defined(XPBD_REALTIME)
+float3 ProjectPlane(float4 plane, float3 p, inout float pressure)
+{
+    float push = max(0, plane.w - dot(plane.xyz, p));
+    pressure += push;
+    return p + push * plane.xyz;
+}
+
+float3 ProjectSupport(uint i, float3 p)
+{
+    return ProjectPlane(_Supports[i].plane, p, _Supports[i].pressure);
+}
+#endif
+
+[numthreads(64,1,1)]
+void Predict(uint3 id : SV_DispatchThreadID, uint3 group : SV_GroupID, uint lane : SV_GroupIndex)
+{
+#ifdef XPBD_REALTIME
+    uint i = QueryGroup(group);
+#else
+    uint i = id.x;
+#endif
+    if (i >= _ParticleCount) return;
+    Particle node = _Nodes[i];
+    float3 p = _Pos[i];
+#ifdef XPBD_REALTIME
+    float3 hit, normal, travel;
+    bool supported = false;
+    if (node.freedom > 0) supported = ClosestParticle(p, lane, hit, normal, travel);
+    if (lane != 0) return;
+#endif
+    if (i == 0) _Counts[0]++;
+    _Before[i] = p;
+#if defined(XPBD_COUPLED) || defined(XPBD_REALTIME)
+    _Supports[i] = (Support)0;
+#endif
+    if (node.freedom == 0)
+    {
+        _Velocity[i] = 0;
+        _Pos[i] = Goal(node.source);
+        return;
+    }
+    precise float3 v = _Velocity[i] * (_Keep * max(0, 1 - node.decay * _H));
+    precise float3 result = p + v * _H + _Acceleration + _InertialDelta;
+#if defined(XPBD_COUPLED) || defined(XPBD_REALTIME)
+#ifdef XPBD_REALTIME
+    if (supported)
+#else
+    float3 hit, normal, travel;
+    if (ClosestSurface(p, hit, normal, travel))
+#endif
+        _Supports[i].plane = float4(normal, dot(hit, normal) + node.gap);
+#ifdef XPBD_COUPLED
+    result = lerp(result, Goal(node.source), 1 - node.freedom);
+#endif
+    result = ProjectSupport(i, result);
+#endif
+    _Pos[i] = result;
+}
+
+bool ProjectPair(Link e, float wa, float wb, bool sweep, inout float lambda, inout float3 a, inout float3 b)
+{
+    precise float3 d = b - a;
+    float length = Magnitude(d);
+#ifdef XPBD_REALTIME
+    if (sweep && length <= e.rest + .004) return false;
+#endif
+    if (length < 1e-8 || wa + wb == 0) return false;
+    float alpha = Divide(e.compliance, _H * _H);
+    precise float numerator = -(length - e.rest + alpha * lambda);
+    float delta = Divide(numerator, wa + wb + alpha);
+    precise float updated = lambda + delta;
+    lambda = updated;
+    precise float3 correction = d * Divide(delta, length);
+    precise float3 pa = a - correction * wa;
+    precise float3 pb = b + correction * wb;
+    a = pa;
+    b = pb;
+    return true;
+}
+
+[numthreads(64,1,1)]
+void ProjectLinks(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _Batch) return;
+    uint i = id.x + _Begin;
+    if (id.x == 0) _Counts[1]++;
+    Link e = _Links[i];
+    float3 a = _Pos[e.a], b = _Pos[e.b];
+    float lambda = _FirstPass != 0 ? 0 : _Lambda[i];
+    float wa = _Nodes[e.a].freedom > 0 ? 1 : 0;
+    float wb = _Nodes[e.b].freedom > 0 ? 1 : 0;
+    bool changed = ProjectPair(e, wa, wb, _FirstPass == 0, lambda, a, b);
+    _Lambda[i] = lambda;
+    if (!changed) return;
+#if defined(XPBD_COUPLED) || defined(XPBD_REALTIME)
+    a = ProjectSupport(e.a, a);
+    b = ProjectSupport(e.b, b);
+#endif
+    _Pos[e.a] = a;
+    _Pos[e.b] = b;
+}
+
+#ifdef XPBD_REALTIME
+groupshared float4 linkState[1024];
+groupshared float4 linkPlanes[1024];
+StructuredBuffer<uint2> _Phases;
+uint _PhaseCount, _FirstSweep;
+#endif
+
+[numthreads(128,1,1)]
+void ProjectGraph(uint lane : SV_GroupIndex)
+{
+#ifdef XPBD_REALTIME
+    for (uint i = lane; i < _ParticleCount; i += 128)
+    {
+        linkState[i] = float4(_Pos[i], _Nodes[i].freedom > 0 ? _Supports[i].pressure : -1);
+        linkPlanes[i] = _Supports[i].plane;
+    }
+    GroupMemoryBarrierWithGroupSync();
+    for (uint phase = 0; phase < _PhaseCount; phase++)
+    {
+        uint2 span = _Phases[phase];
+        for (uint j = span.x + lane; j < span.y; j += 128)
+        {
+            Link e = _Links[j];
+            float4 a = linkState[e.a], b = linkState[e.b];
+            // Only rigid links repeat, so no multiplier needs to survive between sweeps.
+            float lambda = 0;
+            if (!ProjectPair(e, a.w >= 0, b.w >= 0, phase >= _FirstSweep, lambda, a.xyz, b.xyz)) continue;
+            a.xyz = ProjectPlane(linkPlanes[e.a], a.xyz, a.w);
+            b.xyz = ProjectPlane(linkPlanes[e.b], b.xyz, b.w);
+            linkState[e.a] = a;
+            linkState[e.b] = b;
+        }
+        GroupMemoryBarrierWithGroupSync();
+    }
+    for (uint k = lane; k < _ParticleCount; k += 128)
+    {
+        _Pos[k] = linkState[k].xyz;
+        _Supports[k].pressure = max(0, linkState[k].w);
+    }
+    if (lane == 0) _Counts[1] += _PhaseCount;
+#endif
+}
+
+[numthreads(64,1,1)]
+void Limit(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= _ParticleCount) return;
+    Particle node = _Nodes[i];
+    if (node.freedom == 0) return;
+    float3 p = _Pos[i];
+    _Predicted[i] = p;
+    float3 goal = Goal(node.source);
+    precise float3 d = p - goal;
+    if (SurfaceDotF(d, d) > node.radius * node.radius)
+    {
+        precise float3 q = goal + d * Divide(node.radius, Magnitude(d));
+#ifdef XPBD_REALTIME
+        if (any(_Supports[i].plane.xyz))
+        {
+            float3 delta = q - p;
+            q = p + delta * min(1, .001 / max(1e-9, length(delta)));
+        }
+#endif
+        _Pos[i] = q;
+    }
+}
+
+#ifdef XPBD_REALTIME
+groupshared float3 positions[64];
+groupshared float4 samples[64];
+
+[numthreads(64,1,1)]
+void Separate(uint3 id : SV_DispatchThreadID, uint lane : SV_GroupIndex)
+{
+    uint i = min(id.x, _ParticleCount - 1);
+    Particle a = _Nodes[i];
+    float3 p = _Pos[i];
+    float3 correction = 0;
+    float distance2 = _Separation * _Separation;
+    for (uint start = 0; start < _ParticleCount; start += 64)
+    {
+        uint j = min(start + lane, _ParticleCount - 1);
+        positions[lane] = _Pos[j];
+        samples[lane] = float4(_Nodes[j].rest, _Nodes[j].freedom);
+        GroupMemoryBarrierWithGroupSync();
+        uint end = min(64u, _ParticleCount - start);
+        for (uint k = 0; k < end; k++)
+        {
+            float3 d = p - positions[k];
+            float r2 = dot(d, d);
+            if (r2 < distance2 && r2 >= 1e-14)
+            {
+                float4 b = samples[k];
+                float3 rest = a.rest - b.xyz;
+                if (dot(rest, rest) >= 1.35 * distance2)
+                    correction += d * ((rsqrt(r2) * _Separation - 1) / max(1, a.freedom + b.w));
+            }
+        }
+        GroupMemoryBarrierWithGroupSync();
+    }
+    if (id.x < _ParticleCount) _World[i] = p + (.8 * a.freedom) * correction;
+}
+#else
+uint Cell(int3 p)
+{
+    return ((uint)p.x * 73856093u ^ (uint)p.y * 19349663u ^ (uint)p.z * 83492791u) & _Mask;
+}
+
+[numthreads(1,1,1)]
+void Separate(uint3 id : SV_DispatchThreadID)
+{
+    for (uint slot = 0; slot <= _Mask; ++slot) _Heads[slot] = -1;
+    [loop]
+    for (uint i = 0; i < _ParticleCount; ++i)
+    {
+        Particle a = _Nodes[i];
+        precise float3 q = _Pos[i];
+        precise float3 scaled = q * _InvCell;
+        int3 base = (int3)floor(scaled - 0.5);
+        [loop]
+        for (int k = 0; k < 8; ++k)
+        {
+            int3 cell = base + int3(k & 1, (k >> 1) & 1, (k >> 2) & 1);
+            int j = _Heads[Cell(cell)];
+            [loop]
+            while (j >= 0)
+            {
+                int4 item = _Chain[j];
+                if (all(item.xyz == cell))
+                {
+                    Particle b = _Nodes[j];
+                    precise float3 d = q - _Pos[j];
+                    float r2 = SurfaceDotF(d, d);
+                    precise float3 rest = a.rest - b.rest;
+                    precise float threshold = 1.35 * _Separation * _Separation;
+                    if (r2 < _Separation * _Separation && r2 >= 1e-14 && SurfaceDotF(rest, rest) >= threshold)
+                    {
+                        precise float amount = 0.8 * (Divide(_Separation, Magnitude(d)) - 1);
+                        float factor = Divide(amount, max(1, a.freedom + b.freedom));
+                        q += d * (a.freedom * factor);
+                        precise float3 other = _Pos[j] - d * (b.freedom * factor);
+                        _Pos[j] = other;
+                    }
+                }
+                j = item.w;
+            }
+        }
+        _Pos[i] = q;
+        int3 cell = (int3)floor(scaled);
+        uint bucket = Cell(cell);
+        _Chain[i] = int4(cell, _Heads[bucket]);
+        _Heads[bucket] = (int)i;
+    }
+}
+#endif
+
+[numthreads(64,1,1)]
+void Contact(uint3 id : SV_DispatchThreadID, uint3 group : SV_GroupID, uint lane : SV_GroupIndex)
+{
+#ifdef XPBD_REALTIME
+    uint i = QueryGroup(group);
+#else
+    uint i = id.x;
+#endif
+    if (i >= _ParticleCount) return;
+    Particle node = _Nodes[i];
+    if (i == 0 && lane == 0) _Counts[2]++;
+    precise float3 p = _Pos[i];
+#ifdef XPBD_REALTIME
+    if (_Separation > 0) p = _World[i];
+#endif
+    if (node.freedom > 0)
+    {
+        float3 hit, normal, travel;
+#ifdef XPBD_REALTIME
+        Support localSupport = _Supports[i];
+        p = ProjectPlane(localSupport.plane, p, localSupport.pressure);
+        if (ClosestParticle(p, lane, hit, normal, travel))
+#else
+        if (ClosestSurface(p, hit, normal, travel))
+#endif
+        {
+            float distance = SurfaceDotF(p - hit, normal);
+            precise float push = max(SurfaceDotF(travel, normal), 0) + 2 * node.gap;
+            precise float depth = min(node.gap, distance + push) - distance;
+            float pressure = max(0, depth);
+#ifdef XPBD_REALTIME
+            if (distance <= node.gap + 1e-5) pressure += localSupport.pressure;
+#elif defined(XPBD_COUPLED)
+            if (distance <= node.gap + 1e-5) pressure += _Supports[i].pressure;
+#endif
+            if (pressure > 0)
+            {
+                p += normal * max(0, depth);
+                precise float3 relative = p - _Before[i] - travel;
+                precise float3 slip = relative - normal * SurfaceDotF(relative, normal);
+                float length = Magnitude(slip);
+                if (length > 0) p -= slip * min(1, Divide(min(.0009, node.friction * pressure), length));
+            }
+        }
+#ifdef XPBD_REALTIME
+        float3 move = RecoverParticle(p, normal, node.gap, lane);
+        if (lane != 0) return;
+        p += move;
+#endif
+        precise float3 velocity = DivideVector(_Predicted[i] - _Before[i], _H);
+        precise float3 correction = p - _Predicted[i];
+        float length2 = SurfaceDotF(correction, correction);
+        float inward = SurfaceDotF(velocity, correction);
+        if (length2 > 1e-14 && inward < 0)
+            velocity -= correction * Divide(inward, length2);
+        if (SurfaceDotF(velocity, velocity) > 3.2f * 3.2f)
+            velocity *= Divide(3.2f, Magnitude(velocity));
+        _Velocity[i] = velocity * _Retention;
+        _Pos[i] = p;
+    }
+#ifdef XPBD_REALTIME
+    if (lane != 0) return;
+#endif
+    _World[i] = p + _Center;
+}
+
+#include "XpbdRender.hlsl"

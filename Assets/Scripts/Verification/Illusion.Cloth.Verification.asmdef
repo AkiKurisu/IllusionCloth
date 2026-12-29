@@ -1,0 +1,16 @@
+{
+    "name": "Illusion.Cloth.Verification",
+    "rootNamespace": "Illusion.Cloth.Verification",
+    "references": [
+        "GUID:d6c122666b0c46e44947fe1b3abdeedf"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

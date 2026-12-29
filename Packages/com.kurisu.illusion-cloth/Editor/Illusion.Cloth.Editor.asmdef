@@ -1,0 +1,18 @@
+{
+    "name": "Illusion.Cloth.Editor",
+    "rootNamespace": "Illusion.Cloth.Editor",
+    "references": [
+        "GUID:d6c122666b0c46e44947fe1b3abdeedf"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

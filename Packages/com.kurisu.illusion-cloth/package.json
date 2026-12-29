@@ -1,0 +1,16 @@
+{
+  "name": "com.kurisu.illusion-cloth",
+  "displayName": "Illusion Cloth",
+  "version": "0.1.0",
+  "unity": "6000.7",
+  "description": "Real-time GPU cloth simulation with body collisions for animated characters.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AkiKurisu/IllusionCloth.git",
+    "directory": "Packages/com.kurisu.illusion-cloth"
+  },
+  "author": {
+    "name": "AkiKurisu"
+  }
+}

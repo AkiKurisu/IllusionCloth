@@ -1,0 +1,63 @@
+#pragma kernel Publish
+#pragma target 5.0
+#pragma use_dxc
+
+StructuredBuffer<float3> _World;
+StructuredBuffer<uint> _Offsets;
+StructuredBuffer<uint2> _Corners;
+StructuredBuffer<float2> _UV;
+RWByteAddressBuffer _Vertices;
+uint _ParticleCount, _VertexCount, _MemberStart;
+float4x4 _WorldToBuffer;
+
+[numthreads(64,1,1)]
+void Publish(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= _VertexCount) return;
+
+    float3 p = _World[_ParticleCount + i];
+    float2 uv = _UV[i];
+    float3 normal = 0, tangent = 0, bitangent = 0;
+    uint end = _Offsets[_MemberStart + i + 1];
+    for (uint j = _Offsets[_MemberStart + i]; j < end; ++j)
+    {
+        uint2 pair = _Corners[j] - _MemberStart;
+        float3 a = mul((float3x3)_WorldToBuffer, _World[_ParticleCount + pair.x] - p);
+        float3 b = mul((float3x3)_WorldToBuffer, _World[_ParticleCount + pair.y] - p);
+        float3 face = cross(a, b);
+        float areaSquared = dot(face, face);
+        if (areaSquared <= max(1e-24, 1e-12 * dot(a, a) * dot(b, b))) continue;
+        normal += face;
+
+        float2 u = _UV[pair.x] - uv;
+        float2 v = _UV[pair.y] - uv;
+        float det = u.x * v.y - u.y * v.x;
+        if (det * det <= max(1e-24, 1e-12 * dot(u, u) * dot(v, v))) continue;
+
+        float weight = sign(det) * atan2(sqrt(areaSquared), dot(a, b));
+        tangent += weight * normalize(a * v.y - b * u.y);
+        bitangent += weight * normalize(b * u.x - a * v.x);
+    }
+
+    uint address = i * 40;
+    if (dot(normal, normal) < 1e-24)
+        normal = asfloat(_Vertices.Load3(address + 12));
+    float3 n = dot(normal, normal) > 1e-24 ? normalize(normal) : float3(0, 1, 0);
+
+    float3 t = tangent - n * dot(n, tangent);
+    float w = dot(cross(n, t), bitangent) < 0 ? -1 : 1;
+    if (dot(t, t) < 1e-12)
+    {
+        float4 skin = asfloat(_Vertices.Load4(address + 24));
+        t = skin.xyz - n * dot(n, skin.xyz);
+        w = skin.w < 0 ? -1 : 1;
+        if (dot(t, t) < 1e-12)
+            t = cross(n, abs(n.x) < 0.9 ? float3(1, 0, 0) : float3(0, 1, 0));
+    }
+
+    float3 position = mul(_WorldToBuffer, float4(p, 1)).xyz;
+    _Vertices.Store3(address, asuint(position));
+    _Vertices.Store3(address + 12, asuint(n));
+    _Vertices.Store4(address + 24, asuint(float4(normalize(t), w)));
+}
