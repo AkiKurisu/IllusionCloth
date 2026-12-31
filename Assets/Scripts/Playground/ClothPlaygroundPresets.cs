@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Illusion.Cloth.Verification;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -37,22 +36,12 @@ namespace Illusion.Cloth.Playground
         public float LegRadius;
         public CoreCapsuleData[] StaticCapsules = Array.Empty<CoreCapsuleData>();
         public PlaygroundCharacter Character;
+        public Material[] Materials;
 
         public void DestroyOwnedAssets()
         {
             Character?.Dispose();
-            if (Root != null)
-            {
-                var mats = new HashSet<Material>();
-                foreach (var r in Root.GetComponentsInChildren<Renderer>(true))
-                {
-                    if (r != null && r.sharedMaterial != null)
-                        mats.Add(r.sharedMaterial);
-                }
-                foreach (var m in mats)
-                    ClothPlaygroundPresets.DestroyMaterialWithTextures(m);
-            }
-
+            foreach (var material in Materials) ClothPlaygroundPresets.DestroyMaterialWithTextures(material);
             ClothPlaygroundPresets.SafeDestroy(ClothMesh);
             ClothPlaygroundPresets.SafeDestroy(Root);
             ClothMesh = null;
@@ -63,16 +52,23 @@ namespace Illusion.Cloth.Playground
     static class ClothPlaygroundPresets
     {
         public static PlaygroundPresetRig Build(PlaygroundPresetId id, Transform parent, GameObject mannequin,
-            AnimationClip[] motions) => id switch
+            AnimationClip[] motions)
         {
-            PlaygroundPresetId.Character => BuildCharacter(parent, mannequin, motions),
-            PlaygroundPresetId.Sphere => BuildSphereDrape(parent),
-            PlaygroundPresetId.Flag => BuildWindFlag(parent),
-            PlaygroundPresetId.Fold => BuildSelfCollisionFold(parent),
-            PlaygroundPresetId.Hang => BuildSquareHang(parent),
-            PlaygroundPresetId.LegLift => BuildSkirtLegLift(parent),
-            _ => throw new ArgumentOutOfRangeException(nameof(id))
-        };
+            var rig = id switch
+            {
+                PlaygroundPresetId.Character => BuildCharacter(parent, mannequin, motions),
+                PlaygroundPresetId.Sphere => BuildSphereDrape(parent),
+                PlaygroundPresetId.Flag => BuildWindFlag(parent),
+                PlaygroundPresetId.Fold => BuildSelfCollisionFold(parent),
+                PlaygroundPresetId.Hang => BuildSquareHang(parent),
+                PlaygroundPresetId.LegLift => BuildSkirtLegLift(parent),
+                _ => throw new ArgumentOutOfRangeException(nameof(id))
+            };
+            // The mannequin's own materials are project assets.
+            rig.Materials = rig.Character != null ? new[] { rig.ClothRenderer.sharedMaterial }
+                : Array.ConvertAll(rig.Root.GetComponentsInChildren<Renderer>(true), r => r.sharedMaterial);
+            return rig;
+        }
 
         private static PlaygroundPresetRig BuildCharacter(Transform parent, GameObject mannequin, AnimationClip[] motions)
         {
