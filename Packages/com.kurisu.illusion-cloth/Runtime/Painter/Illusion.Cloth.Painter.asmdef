@@ -1,0 +1,26 @@
+{
+    "name": "Illusion.Cloth.Painter",
+    "rootNamespace": "Illusion.Cloth.Painter",
+    "references": [
+        "GUID:d6c122666b0c46e44947fe1b3abdeedf",
+        "GUID:e61a2a07ba2680848ad23eef5b7c024b",
+        "GUID:12811f7972105e849863d7bb4d114e77"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "CERES_INSTALL"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.kurisu.ceres",
+            "expression": "1.3.0",
+            "define": "CERES_INSTALL"
+        }
+    ],
+    "noEngineReferences": false
+}

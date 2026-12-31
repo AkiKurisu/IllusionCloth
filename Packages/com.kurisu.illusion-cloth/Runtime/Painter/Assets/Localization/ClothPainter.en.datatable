@@ -1,0 +1,271 @@
+{
+  "rowType": "Ceres.Localization.LocalizedTextRow, Ceres",
+  "rows": [
+    {
+      "id": "cloth.title",
+      "data": {
+        "text": "Cloth Painter",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.preview",
+      "data": {
+        "text": "Live preview",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.channel.freedom",
+      "data": {
+        "text": "Freedom",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.channel.friction",
+      "data": {
+        "text": "Friction",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.channel.decay",
+      "data": {
+        "text": "Decay",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.channel.gap",
+      "data": {
+        "text": "Contact gap",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.undo",
+      "data": {
+        "text": "Undo",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.redo",
+      "data": {
+        "text": "Redo",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.restore",
+      "data": {
+        "text": "Restore",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.mesh",
+      "data": {
+        "text": "Wireframe",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.home",
+      "data": {
+        "text": "Reset view",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.brush",
+      "data": {
+        "text": "Brush",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.value",
+      "data": {
+        "text": "Value",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.gap.value",
+      "data": {
+        "text": "Gap (mm)",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.radius",
+      "data": {
+        "text": "Radius (px)",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.strength",
+      "data": {
+        "text": "Strength (%)",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.material",
+      "data": {
+        "text": "Whole garment",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.stretch",
+      "data": {
+        "text": "Stretch",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.bend",
+      "data": {
+        "text": "Bend",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.explain.freedom",
+      "data": {
+        "text": "At 0, vertices follow the skin. At 1, they move most freely.",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.explain.friction",
+      "data": {
+        "text": "Higher friction resists sliding along the body.",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.explain.decay",
+      "data": {
+        "text": "Higher decay brings motion to rest sooner.",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.explain.gap",
+      "data": {
+        "text": "Target spacing between cloth and body during contact.",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.save",
+      "data": {
+        "text": "Save",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.saving",
+      "data": {
+        "text": "Saving",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.cancel",
+      "data": {
+        "text": "Cancel",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.back",
+      "data": {
+        "text": "Back",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.replace",
+      "data": {
+        "text": "Replace",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.confirm",
+      "data": {
+        "text": "Replace this garment’s local profile?",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.status.edited",
+      "data": {
+        "text": "Unsaved",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.error.invalid",
+      "data": {
+        "text": "Leave some vertices free to move.",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.error.conflict",
+      "data": {
+        "text": "Profile changed. Turn cloth off and on to reload it.",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.error.save",
+      "data": {
+        "text": "Cannot save. Check file access.",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.error.preview",
+      "data": {
+        "text": "Cannot preview. Check the current garment.",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.help",
+      "data": {
+        "text": "Controls",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.canvas",
+      "data": {
+        "text": "Back to painting",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.help.commands",
+      "data": {
+        "text": "Paint\n\nSample\n\nOrbit\n\nPan\n\nZoom\n\nUndo\n\nRedo",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.help.gestures",
+      "data": {
+        "text": "Left drag\n\nShift + click\n\nRight drag\n\nMiddle drag\n\nMouse wheel\n\nZ\n\nShift + Z",
+        "note": ""
+      }
+    }
+  ]
+}

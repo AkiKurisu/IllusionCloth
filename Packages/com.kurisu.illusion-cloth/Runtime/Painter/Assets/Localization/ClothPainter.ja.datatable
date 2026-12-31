@@ -1,0 +1,271 @@
+{
+  "rowType": "Ceres.Localization.LocalizedTextRow, Ceres",
+  "rows": [
+    {
+      "id": "cloth.title",
+      "data": {
+        "text": "クロスペインター",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.preview",
+      "data": {
+        "text": "リアルタイムプレビュー",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.channel.freedom",
+      "data": {
+        "text": "自由度",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.channel.friction",
+      "data": {
+        "text": "摩擦",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.channel.decay",
+      "data": {
+        "text": "減衰",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.channel.gap",
+      "data": {
+        "text": "接触間隔",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.undo",
+      "data": {
+        "text": "元に戻す",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.redo",
+      "data": {
+        "text": "やり直す",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.restore",
+      "data": {
+        "text": "リセット",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.mesh",
+      "data": {
+        "text": "ワイヤー",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.home",
+      "data": {
+        "text": "視点リセット",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.brush",
+      "data": {
+        "text": "ブラシ",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.value",
+      "data": {
+        "text": "塗る値",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.gap.value",
+      "data": {
+        "text": "間隔 (mm)",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.radius",
+      "data": {
+        "text": "半径 (px)",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.strength",
+      "data": {
+        "text": "強さ (%)",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.material",
+      "data": {
+        "text": "生地全体",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.stretch",
+      "data": {
+        "text": "伸び抵抗",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.bend",
+      "data": {
+        "text": "曲げ抵抗",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.explain.freedom",
+      "data": {
+        "text": "自由度 0 は固定、1 は最も自由に動きます。",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.explain.friction",
+      "data": {
+        "text": "摩擦を強くすると、体に沿って滑りにくくなります。",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.explain.decay",
+      "data": {
+        "text": "減衰を強くすると、揺れが早く収まります。",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.explain.gap",
+      "data": {
+        "text": "体に触れるときの布と体の目標間隔です。",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.save",
+      "data": {
+        "text": "保存",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.saving",
+      "data": {
+        "text": "保存中",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.cancel",
+      "data": {
+        "text": "キャンセル",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.back",
+      "data": {
+        "text": "戻る",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.replace",
+      "data": {
+        "text": "上書き保存",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.confirm",
+      "data": {
+        "text": "この衣装の設定を上書きしますか？",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.status.edited",
+      "data": {
+        "text": "未保存",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.error.invalid",
+      "data": {
+        "text": "動かせる頂点を残してください。",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.error.conflict",
+      "data": {
+        "text": "設定が変更されました。クロスを切り替えて再読み込みしてください。",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.error.save",
+      "data": {
+        "text": "保存できません。書き込み権限を確認してください。",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.error.preview",
+      "data": {
+        "text": "プレビューできません。衣装を確認してください。",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.help",
+      "data": {
+        "text": "操作方法",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.canvas",
+      "data": {
+        "text": "編集に戻る",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.help.commands",
+      "data": {
+        "text": "塗る\n\n値を取得\n\n回転\n\n移動\n\nズーム\n\n元に戻す\n\nやり直す",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.help.gestures",
+      "data": {
+        "text": "左ドラッグ\n\nShift＋左クリック\n\n右ドラッグ\n\n中ドラッグ\n\nホイール\n\nZ\n\nShift＋Z",
+        "note": ""
+      }
+    }
+  ]
+}

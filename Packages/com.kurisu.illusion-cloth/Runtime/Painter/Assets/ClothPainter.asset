@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be4976a1a4b27254bbd2c7034dcd3971, type: 3}
+  m_Name: ClothPainter
+  m_EditorClassIdentifier: Illusion.Cloth.Painter::Illusion.Cloth.Painter.ClothPainterResources
+  theme: {fileID: 7433441132597879392, guid: 1361ee93c2a957f4a84729bbf6467b0e, type: 3}
+  layout: {fileID: 9197481963319205126, guid: 4342cc51593a45a894439ca8710b9738, type: 3}
+  map: {fileID: 4800000, guid: 49fac39de5d7441e936ffbb37608db63, type: 3}
+  texts:
+  - {fileID: -2594717589924364087, guid: 3c9cb3d7efb048ab9fcf6ee45ce198e9, type: 3}
+  - {fileID: -2594717589924364087, guid: 68aaed96e72046f0bd4ebc251f466dcf, type: 3}
+  - {fileID: -2594717589924364087, guid: e5b0766c0b864b16b3e134fe8d02c083, type: 3}

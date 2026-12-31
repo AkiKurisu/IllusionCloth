@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.8.0 |
+| Version | 0.9.0 |
 | Status | Living |
-| Date | 2026-12-28 |
+| Date | 2026-12-31 |
 
 XPBD is the selected solver for garment motion. The standalone verification project and the runtime package have different responsibilities.
 
 | Specification | Owns |
 |---|---|
 | [XPBD verification](xpbd-verification.md) | Motion baseline, CPU and GPU replay, controlled comparisons, numerical and visual acceptance. |
-| [Cloth profile](cloth-profile.md) | Source surface compatibility, authored material channels and the boundary between a profile and a fitted instance. |
+| [Cloth profile](cloth-profile.md) | Source surface compatibility, authored material channels, the weight painter and the boundary between a profile and a fitted instance. |
 | [Runtime cloth simulation](cloth-simulation.md) | Live XPBD fitting, collision inputs, rendering, timing, the standalone URP playground and standard fixtures. |
 
 ## Conventions

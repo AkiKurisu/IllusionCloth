@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ceres="Ceres.UIElements">
+    <Style src="PaintPanel.uss" />
+    <ui:VisualElement name="paint-panel" class="ceres-ui paint-panel">
+        <ui:VisualElement class="paint-head paint-row">
+            <ui:VisualElement name="paint-handle" class="paint-handle">
+                <ui:Label class="paint-title" picking-mode="Ignore" text="cloth.title" />
+                <ui:Label name="paint-owner" class="paint-owner" enable-rich-text="false" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ceres:UIToolkitToggle name="paint-preview" value="true" text="cloth.preview" />
+            <ceres:UIToolkitButton name="paint-close" variant="Ghost" size="Icon" class="paint-close" tooltip="cloth.cancel">
+                <ui:VisualElement class="ceres-icon ceres-icon--close" picking-mode="Ignore" />
+            </ceres:UIToolkitButton>
+        </ui:VisualElement>
+        <ui:VisualElement name="paint-editor" class="paint-editor">
+            <ui:VisualElement class="paint-toolbar paint-row">
+                <ui:Button name="paint-freedom" class="ceres-button ceres-button--tab ceres-button--ghost paint-tab" text="cloth.channel.freedom" />
+                <ui:Button name="paint-friction" class="ceres-button ceres-button--tab ceres-button--ghost paint-tab" text="cloth.channel.friction" />
+                <ui:Button name="paint-decay" class="ceres-button ceres-button--tab ceres-button--ghost paint-tab" text="cloth.channel.decay" />
+                <ui:Button name="paint-gap" class="ceres-button ceres-button--tab ceres-button--ghost paint-tab" text="cloth.channel.gap" />
+                <ui:VisualElement class="paint-fill" />
+                <ceres:UIToolkitButton name="paint-undo" size="Compact" text="cloth.undo" />
+                <ceres:UIToolkitButton name="paint-redo" size="Compact" class="paint-spaced" text="cloth.redo" />
+                <ceres:UIToolkitButton name="paint-restore" size="Compact" variant="Ghost" class="paint-spaced" text="cloth.restore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="paint-body paint-row">
+                <ui:VisualElement class="paint-left">
+                    <ui:VisualElement class="paint-stage">
+                        <ui:VisualElement name="paint-view" class="paint-view" focusable="true">
+                            <ui:Image name="paint-image" class="paint-fill" picking-mode="Ignore" />
+                            <ui:VisualElement name="paint-ring" class="paint-ring" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="paint-overlay paint-row" picking-mode="Ignore">
+                            <ceres:UIToolkitToggle name="paint-wire" text="cloth.mesh" />
+                            <ui:Label name="paint-garment" class="paint-garment" enable-rich-text="false" picking-mode="Ignore" />
+                            <ceres:UIToolkitButton name="paint-home" variant="Ghost" size="Compact" text="cloth.home" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="paint-scale paint-row" picking-mode="Ignore">
+                            <ui:Label name="paint-low" picking-mode="Ignore" />
+                            <ui:Image name="paint-scale" class="paint-ramp" picking-mode="Ignore" />
+                            <ui:Label name="paint-high" picking-mode="Ignore" />
+                            <ui:Label name="paint-reading" class="paint-reading" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="paint-guide" class="paint-guide">
+                            <ui:Label name="paint-explain" class="paint-explain" />
+                            <ui:VisualElement class="paint-row paint-keys">
+                                <ui:Label class="paint-commands" text="cloth.help.commands" />
+                                <ui:Label class="paint-gestures" text="cloth.help.gestures" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="paint-tools">
+                    <ui:Label class="paint-heading" text="cloth.brush" />
+                    <ceres:UIToolkitSlider name="paint-value" low-value="0" high-value="1" value="0.8" show-input-field="true" class="paint-slider" />
+                    <ceres:UIToolkitSlider name="paint-radius" low-value="2" high-value="110" value="36" show-input-field="true" class="paint-slider" label="cloth.radius" />
+                    <ceres:UIToolkitSlider name="paint-strength" low-value="1" high-value="100" value="100" show-input-field="true" class="paint-slider" label="cloth.strength" />
+                    <ui:VisualElement class="paint-rule" />
+                    <ui:Label class="paint-heading" text="cloth.material" />
+                    <ceres:UIToolkitSlider name="paint-stretch" low-value="0.001" high-value="1" value="1" show-input-field="true" class="paint-slider" label="cloth.stretch" />
+                    <ceres:UIToolkitSlider name="paint-bend" low-value="0" high-value="1" value="0.125" show-input-field="true" class="paint-slider" label="cloth.bend" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="paint-footer paint-row">
+            <ceres:UIToolkitButton name="paint-help" variant="Ghost" />
+            <ui:Label name="paint-status" class="paint-status" />
+            <ceres:UIToolkitButton name="paint-cancel" variant="Ghost" />
+            <ceres:UIToolkitButton name="paint-save" variant="Primary" class="paint-save paint-spaced" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,271 @@
+{
+  "rowType": "Ceres.Localization.LocalizedTextRow, Ceres",
+  "rows": [
+    {
+      "id": "cloth.title",
+      "data": {
+        "text": "布料绘制",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.preview",
+      "data": {
+        "text": "实时预览",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.channel.freedom",
+      "data": {
+        "text": "自由度",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.channel.friction",
+      "data": {
+        "text": "摩擦",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.channel.decay",
+      "data": {
+        "text": "衰减",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.channel.gap",
+      "data": {
+        "text": "接触间距",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.undo",
+      "data": {
+        "text": "撤销",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.redo",
+      "data": {
+        "text": "重做",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.restore",
+      "data": {
+        "text": "还原",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.mesh",
+      "data": {
+        "text": "线框",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.home",
+      "data": {
+        "text": "重置视角",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.brush",
+      "data": {
+        "text": "画笔",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.value",
+      "data": {
+        "text": "目标值",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.gap.value",
+      "data": {
+        "text": "间距 (mm)",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.radius",
+      "data": {
+        "text": "半径 (px)",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.strength",
+      "data": {
+        "text": "强度 (%)",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.material",
+      "data": {
+        "text": "整片材质",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.stretch",
+      "data": {
+        "text": "抗拉强度",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.bend",
+      "data": {
+        "text": "抗弯强度",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.explain.freedom",
+      "data": {
+        "text": "自由度为 0 的点跟随蒙皮，越接近 1 越自由。",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.explain.friction",
+      "data": {
+        "text": "摩擦越大，布面沿身体滑动时的阻力越大。",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.explain.decay",
+      "data": {
+        "text": "衰减越大，裙摆越快停止摆动。",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.explain.gap",
+      "data": {
+        "text": "布面接触身体时希望保留的距离。",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.save",
+      "data": {
+        "text": "保存",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.saving",
+      "data": {
+        "text": "保存中",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.cancel",
+      "data": {
+        "text": "取消",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.back",
+      "data": {
+        "text": "返回",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.replace",
+      "data": {
+        "text": "确认替换",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.confirm",
+      "data": {
+        "text": "替换这件裙装的本地配置？",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.status.edited",
+      "data": {
+        "text": "未保存",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.error.invalid",
+      "data": {
+        "text": "无法预览，请保留可活动的顶点。",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.error.conflict",
+      "data": {
+        "text": "本地配置已改变，请重新开关布料后再编辑。",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.error.save",
+      "data": {
+        "text": "保存失败，请检查文件权限。",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.error.preview",
+      "data": {
+        "text": "预览失败，请检查当前裙装。",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.help",
+      "data": {
+        "text": "操作说明",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.canvas",
+      "data": {
+        "text": "返回绘制",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.help.commands",
+      "data": {
+        "text": "绘制\n\n取样\n\n旋转\n\n平移\n\n缩放\n\n撤销\n\n重做",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.help.gestures",
+      "data": {
+        "text": "左键拖动\n\nShift + 左键\n\n右键拖动\n\n中键拖动\n\n滚轮\n\nZ\n\nShift + Z",
+        "note": ""
+      }
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.3.0 |
+| Version | 0.4.0 |
 | Status | Living |
 | Date | 2026-12-31 |
 
@@ -34,3 +34,12 @@ A profile is an immutable snapshot. A fitted instance retains its own data. Chan
 - Sample particle friction, decay and gap at the surviving source vertex. Preserve the individual display freedom and gap for every original vertex, including vertices removed from the proxy. Seam welding retains the more restrictive freedom.
 - Refit with the wearer's neutral skinned positions and body surface. The profile contains no rest positions, fitted lengths, body indices, actor identity, solver buffers, velocities, time, gravity or performance budget.
 - Reusing the profile on a differently sized wearer preserves the authored channels but recomputes the proxy geometry and rest lengths. A pose reset retains the fitted graph.
+
+## Weight painter
+
+- The package offers a run-time painter that edits a copy of a profile. It never changes the source mesh, the original profile or a running fit by itself. The host supplies the garment, applies previews and decides where a saved profile goes.
+- Paint freedom, friction, decay and contact gap separately, with an adjustable radius, strength and target value. Stretch and bend apply to the whole surface. Show the source mesh in a still pose, coloured by the current channel, with the value under the pointer. The view can orbit, pan, zoom and reset, and the brush can pick up a value from the surface.
+- A brush spreads along the connected surface from the picked point, so it does not reach the back of a fold. Matching copies at a seam change together. Leaving the canvas interrupts the stroke, and returning does not fill the gap.
+- One continuous stroke is one undo step. Undo, redo and restoring the opening profile are available until the painter closes.
+- A preview reaches only the edited garment. Turning it off compares against the opening profile. Cancelling, or losing the garment, restores that profile. Replacing a stored profile needs confirmation, and a failed save keeps the edits.
+- The painting model and canvas have no dependency outside the engine. The window needs the optional Ceres framework and is absent without it. Installing the package without Ceres must not produce errors or warnings.
