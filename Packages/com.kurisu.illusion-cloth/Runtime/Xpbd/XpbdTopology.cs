@@ -12,6 +12,14 @@ namespace Illusion.Cloth
             public float Length, Compliance;
         }
 
+        // Keeps the angle between two triangles. The weights cancel out when the triangles lie flat.
+        internal struct Fold
+        {
+            public int A, B, C, D;
+            public Vector4 Weights;
+            public float Height, Fraction;
+        }
+
         internal struct Neighbor
         {
             public int Index;
@@ -32,7 +40,11 @@ namespace Illusion.Cloth
             public readonly List<Edge> Edges = new();
         }
 
+        const float MinFoldHeight = .003f, SharpestFold = 150;
+
         public readonly Edge[] Edges;
+        public readonly Fold[] Folds = Array.Empty<Fold>();
+        public readonly Vector2Int[] FoldPhases = Array.Empty<Vector2Int>();
         public readonly Patch[] Patches;
         public readonly int[] NeighborStarts, Anchors;
         public readonly Vector2Int[] Projection, Stitches;
@@ -88,10 +100,16 @@ namespace Illusion.Cloth
             JoinDuringRelaxation = Array.Exists(Stitches, pair => data.Islands[pair.x] >= 0);
             StitchLengths = Array.ConvertAll(Stitches, pair => Vector3.Distance(data.Rest[pair.x], data.Rest[pair.y]));
 
+            bool grouped = schedule.Method == XpbdSchedule.Mode.Realtime && data.Particles.Length <= 1024;
+            var folded = new HashSet<int>();
+            if (grouped) BuildFolds(data, folded, out Folds, out FoldPhases);
+
             var phases = new List<Phase>();
             const float match = 1f / 120;
-            foreach (var e in data.Links)
+            for (int link = 0; link < data.Links.Length; link++)
             {
+                if (folded.Contains(link)) continue;
+                var e = data.Links[link];
                 float sum = (data.Particles[e.A].Freedom > 0 ? 1 : 0) + (data.Particles[e.B].Freedom > 0 ? 1 : 0);
                 float uncorrected = (float)(1f - Math.Min(e.Response, schedule.ResponseLimit));
                 float fraction = (float)(1f - (float)Math.Sqrt(uncorrected));
@@ -128,7 +146,7 @@ namespace Illusion.Cloth
             Edges = new Edge[PhaseOffsets[^1]];
             for (int i = 0; i < phases.Count; i++) phases[i].Edges.CopyTo(Edges, PhaseOffsets[i]);
 
-            if (schedule.Method == XpbdSchedule.Mode.Realtime && data.Particles.Length <= 1024)
+            if (grouped)
             {
                 Projection = new Vector2Int[phases.Count + RigidPhases.Length * XpbdSchedule.TensionSweeps];
                 int cursor = 0;
@@ -183,6 +201,76 @@ namespace Illusion.Cloth
             }
             if (schedule.Method != XpbdSchedule.Mode.Reference && data.Particles.Length < data.Rest.Length)
                 BuildNeighbors(data.Rest, out NeighborStarts, out Neighbors);
+        }
+
+        static void BuildFolds(XpbdPattern data, HashSet<int> replaced, out Fold[] folds, out Vector2Int[] phases)
+        {
+            var groups = new List<List<Fold>>();
+            var used = new List<HashSet<int>>();
+            var refused = new HashSet<int>();
+            foreach (var source in data.Folds)
+            {
+                if (!TryFold(data.Particles, source, out var fold))
+                {
+                    refused.Add(source.Link);
+                    continue;
+                }
+                replaced.Add(source.Link);
+                int[] ids = { fold.A, fold.B, fold.C, fold.D };
+                int level = 0;
+                while (level < used.Count && used[level].Overlaps(ids)) level++;
+                if (level == used.Count)
+                {
+                    used.Add(new HashSet<int>());
+                    groups.Add(new List<Fold>());
+                }
+                used[level].UnionWith(ids);
+                groups[level].Add(fold);
+            }
+            replaced.ExceptWith(refused);
+
+            var ordered = new List<Fold>();
+            phases = new Vector2Int[groups.Count];
+            for (int i = 0; i < groups.Count; i++)
+            {
+                phases[i] = new Vector2Int(ordered.Count, ordered.Count + groups[i].Count);
+                ordered.AddRange(groups[i]);
+            }
+            folds = ordered.ToArray();
+        }
+
+        static bool TryFold(XpbdPattern.Particle[] particles, XpbdPattern.Fold source, out Fold fold)
+        {
+            fold = default;
+            float fraction = 1 - Mathf.Sqrt(1 - source.Response);
+            if (fraction == 0) return false;
+            if (particles[source.A].Freedom + particles[source.B].Freedom +
+                particles[source.C].Freedom + particles[source.D].Freedom == 0) return false;
+
+            Vector3 a = particles[source.A].Rest, edge = particles[source.B].Rest - a;
+            Vector3 toC = particles[source.C].Rest - a, toD = particles[source.D].Rest - a;
+            float alongC = Vector3.Dot(toC, edge) / edge.sqrMagnitude, alongD = Vector3.Dot(toD, edge) / edge.sqrMagnitude;
+            // A foot far outside the edge belongs to a sliver whose weights would be extreme.
+            if (!(Mathf.Abs(alongC - .5f) <= 1.5f && Mathf.Abs(alongD - .5f) <= 1.5f)) return false;
+            Vector3 upC = toC - alongC * edge, upD = toD - alongD * edge;
+            float heightC = upC.magnitude, heightD = upD.magnitude;
+            if (heightC < MinFoldHeight || heightD < MinFoldHeight) return false;
+
+            // Near a full fold the bisector is undefined, so the distance link has to hold the crease.
+            var bisector = Vector3.Cross(edge, toC).normalized - Vector3.Cross(edge, toD).normalized;
+            if (bisector.magnitude < 2 * Mathf.Cos(SharpestFold * .5f * Mathf.Deg2Rad)) return false;
+
+            float weightC = heightD / (heightC + heightD), weightD = heightC / (heightC + heightD);
+            var height = weightC * upC + weightD * upD;
+            fold = new Fold
+            {
+                A = source.A, B = source.B, C = source.C, D = source.D,
+                Weights = new Vector4(-(1 - alongC) * weightC - (1 - alongD) * weightD,
+                    -alongC * weightC - alongD * weightD, weightC, weightD),
+                Height = Vector3.Dot(height, bisector) < 0 ? -height.magnitude : height.magnitude,
+                Fraction = fraction
+            };
+            return true;
         }
 
         internal static void BuildCorners(int vertexCount, int[] triangles, out int[] starts, out Vector2Int[] pairs)

@@ -35,6 +35,13 @@ Advance it once per frame, with the current skinned positions:
 playback.Advance(garmentPositions, bodyPositions, Time.deltaTime);
 ```
 
+Hold the cloth at run time by naming a garment vertex and a world-space target. Pass the whole list again whenever a target moves:
+
+```csharp
+pins.Add(new ClothPin(vertex, target));
+playback.SetPins(pins.ToArray());
+```
+
 Publish before rendering, from `RenderPipelineManager.beginContextRendering`:
 
 ```csharp

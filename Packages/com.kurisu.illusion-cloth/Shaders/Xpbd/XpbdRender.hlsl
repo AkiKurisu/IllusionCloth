@@ -25,13 +25,7 @@ precise float3 Rebuild(Patch bind)
 {
     float3 p = ParticlePosition(bind.a);
     if (bind.c < 0) return p + bind.offset;
-    precise float3 ab = ParticlePosition(bind.b) - p;
-    float3 crossValue = CrossF(ab, ParticlePosition(bind.c) - p);
-    if (SurfaceDotF(crossValue, crossValue) < 1e-18) return p;
-    float3 u = DivideVector(ab, Magnitude(ab));
-    float3 n = DivideVector(crossValue, Magnitude(crossValue));
-    precise float3 result = p + u * bind.offset.x + CrossF(n, u) * bind.offset.y + n * bind.offset.z;
-    return result;
+    return PlaceOnPatch(bind.offset, p, ParticlePosition(bind.b), ParticlePosition(bind.c));
 }
 
 void ReconstructPoint(uint i, uint lane, bool grouped)

@@ -2,9 +2,9 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.2.0 |
+| Version | 0.3.0 |
 | Status | Living |
-| Date | 2026-12-28 |
+| Date | 2026-12-31 |
 
 A profile describes one source surface independently of the wearer. A host selects the garment, state and surface. The package checks that the selected surface can consume the profile before fitting it.
 
@@ -21,7 +21,7 @@ All numeric values are finite. Material responses are relative to the solver's 6
 | Scope | Quantity | Meaning |
 |---|---|---|
 | Surface | Stretch response | Greater than zero and at most one. Applies to structural links. |
-| Surface | Bend response | Zero to one. Applies to opposing vertices across shared edges. Zero disables the response. |
+| Surface | Bend response | Zero to one. Sets how strongly the cloth returns to its fitted folds across shared edges. Higher values hold pleats more firmly and make the cloth swing less. Zero disables the response. |
 | Source vertex | Freedom | Zero to one. Zero follows skinning. Positive values allow simulation and set the display blend. |
 | Source vertex | Friction | Nonnegative tangential contact coefficient. |
 | Source vertex | Decay | Nonnegative velocity decay rate in inverse seconds. |

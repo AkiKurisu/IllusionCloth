@@ -29,7 +29,7 @@ namespace Illusion.Cloth
         public float StretchResponse { get; }
         public float BendResponse { get; }
 
-        public ClothProfile(Mesh source, Vertex[] vertices, float stretchResponse = 1f, float bendResponse = .125f)
+        public ClothProfile(Mesh source, Vertex[] vertices, float stretchResponse = 1f, float bendResponse = .3f)
         {
             if (vertices.Length != source.vertexCount)
                 throw new ArgumentException("Expected one cloth sample per source vertex.", nameof(vertices));

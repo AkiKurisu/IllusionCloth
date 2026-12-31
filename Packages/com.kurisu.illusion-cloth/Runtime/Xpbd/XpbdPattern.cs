@@ -10,6 +10,14 @@ namespace Illusion.Cloth
             public float Length, Response;
         }
 
+        // Two triangles sharing the edge from A to B. C completes the triangle wound along that edge and D the other.
+        internal struct Fold
+        {
+            public int A, B, C, D;
+            public int Link;
+            public float Response;
+        }
+
         public struct Particle
         {
             public Vector3 Rest;
@@ -25,6 +33,7 @@ namespace Illusion.Cloth
         public readonly float Spacing;
         internal readonly int[] SurfaceRoots;
         internal int[] Islands;
+        internal Fold[] Folds = System.Array.Empty<Fold>();
         internal Vector2Int[] Stitches = System.Array.Empty<Vector2Int>();
 
         public XpbdPattern(int vertices, int particles, int links, int[] bodyFaces, int[] faces, float spacing)

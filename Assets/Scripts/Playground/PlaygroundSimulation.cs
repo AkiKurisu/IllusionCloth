@@ -16,7 +16,7 @@ namespace Illusion.Cloth.Playground
         readonly CapsuleSurface surface;
         readonly Mesh baked;
         readonly List<Vector3> vertices;
-        readonly HashSet<int> pins = new();
+        readonly List<ClothPin> pins = new();
         readonly XpbdPlayback playback;
 
         public int Steps => playback.Steps;
@@ -124,8 +124,8 @@ namespace Illusion.Cloth.Playground
 
         public void Reset()
         {
-            foreach (int i in pins) playback.SetPinned(i, false);
             pins.Clear();
+            UpdatePins();
             pattern.Rest.CopyTo(skin, 0);
             SampleBody(0);
             playback.SetAcceleration(Physics.gravity);
@@ -169,17 +169,24 @@ namespace Illusion.Cloth.Playground
 
         public void Pin(int i, Vector3 point)
         {
-            if (pins.Add(i)) playback.SetPinned(i, true);
-            skin[pattern.Particles[i].Source] = point;
+            var pin = new ClothPin(pattern.Particles[i].Source, point);
+            int index = IndexOf(i);
+            if (index < 0) pins.Add(pin);
+            else pins[index] = pin;
+            UpdatePins();
         }
 
         public void Release(int i)
         {
-            if (!pins.Remove(i)) return;
-            int source = pattern.Particles[i].Source;
-            skin[source] = pattern.Rest[source];
-            playback.SetPinned(i, false);
+            int index = IndexOf(i);
+            if (index < 0) return;
+            pins.RemoveAt(index);
+            UpdatePins();
         }
+
+        int IndexOf(int i) => pins.FindIndex(p => p.Vertex == pattern.Particles[i].Source);
+
+        void UpdatePins() => playback.SetPins(pins.ToArray());
 
         public void Dispose()
         {

@@ -77,7 +77,7 @@ namespace Illusion.Cloth.Verification
                 var samples = new ClothProfile.Vertex[restVerts.Length];
                 for (int i = 0; i < samples.Length; i++)
                     samples[i] = new ClothProfile.Vertex(def.Freedom[i], def.Friction, gap: def.Thickness);
-                var profile = new ClothProfile(def.ClothMesh, samples);
+                var profile = new ClothProfile(def.ClothMesh, samples, bendResponse: .125f);
                 var capsules = def.SampleCapsulesForFrame(0);
                 var body = new CapsuleSurface(capsules.Length);
                 body.Update(capsules);

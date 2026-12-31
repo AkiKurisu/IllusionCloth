@@ -7,6 +7,7 @@
 #pragma kernel Predict
 #pragma kernel ProjectLinks
 #pragma kernel ProjectGraph
+#pragma kernel HoldPins
 #pragma kernel Limit
 #pragma kernel Separate
 #pragma kernel Contact
@@ -259,7 +260,46 @@ void ProjectLinks(uint3 id : SV_DispatchThreadID)
 groupshared float4 linkState[1024];
 groupshared float4 linkPlanes[1024];
 StructuredBuffer<uint2> _Phases;
-uint _PhaseCount, _FirstSweep;
+uint _PhaseCount, _FirstSweep, _FoldPhaseCount;
+
+struct Fold
+{
+    uint4 ids;
+    float4 weights;
+    float height, fraction;
+};
+StructuredBuffer<Fold> _Folds;
+StructuredBuffer<uint2> _FoldPhases;
+
+void ProjectFold(Fold fold)
+{
+    float4 x[4];
+    float3 height = 0;
+    float total = 0;
+    uint i;
+    for (i = 0; i < 4; i++)
+    {
+        x[i] = linkState[fold.ids[i]];
+        height += fold.weights[i] * x[i].xyz;
+        if (x[i].w >= 0) total += fold.weights[i] * fold.weights[i];
+    }
+    if (total < 1e-6) return;
+
+    // The rest height points along the bisector of both normals, so a pleat cannot settle inside out.
+    float3 edge = x[1].xyz - x[0].xyz;
+    float3 n1 = cross(edge, x[2].xyz - x[0].xyz), n2 = cross(x[3].xyz - x[0].xyz, edge);
+    float3 bisector = n1 / max(1e-9, length(n1)) + n2 / max(1e-9, length(n2));
+    float size = length(bisector);
+    float3 direction = size > .3 ? bisector / size : height / max(1e-9, length(height)) * sign(fold.height);
+    float3 correction = (height - direction * fold.height) * (fold.fraction / total);
+    for (i = 0; i < 4; i++)
+    {
+        if (x[i].w < 0) continue;
+        uint id = fold.ids[i];
+        x[i].xyz = ProjectPlane(linkPlanes[id], x[i].xyz - fold.weights[i] * correction, x[i].w);
+        linkState[id] = x[i];
+    }
+}
 #endif
 
 [numthreads(128,1,1)]
@@ -272,8 +312,16 @@ void ProjectGraph(uint lane : SV_GroupIndex)
         linkPlanes[i] = _Supports[i].plane;
     }
     GroupMemoryBarrierWithGroupSync();
-    for (uint phase = 0; phase < _PhaseCount; phase++)
+    for (uint phase = 0; phase <= _PhaseCount; phase++)
     {
+        if (phase == _FirstSweep)
+            for (uint group = 0; group < _FoldPhaseCount; group++)
+            {
+                uint2 range = _FoldPhases[group];
+                for (uint f = range.x + lane; f < range.y; f += 128) ProjectFold(_Folds[f]);
+                GroupMemoryBarrierWithGroupSync();
+            }
+        if (phase == _PhaseCount) break;
         uint2 span = _Phases[phase];
         for (uint j = span.x + lane; j < span.y; j += 128)
         {
@@ -296,6 +344,59 @@ void ProjectGraph(uint lane : SV_GroupIndex)
     }
     if (lane == 0) _Counts[1] += _PhaseCount;
 #endif
+}
+
+precise float3 PlaceOnPatch(float3 offset, float3 p, float3 b, float3 c)
+{
+    precise float3 ab = b - p;
+    float3 crossValue = CrossF(ab, c - p);
+    if (SurfaceDotF(crossValue, crossValue) < 1e-18) return p;
+    float3 u = DivideVector(ab, Magnitude(ab));
+    float3 n = DivideVector(crossValue, Magnitude(crossValue));
+    precise float3 result = p + u * offset.x + CrossF(n, u) * offset.y + n * offset.z;
+    return result;
+}
+
+struct PinSample
+{
+    uint particle, pin, vertex;
+    float weight;
+};
+
+#define MAX_PINS 64
+StructuredBuffer<PinSample> _PinSamples;
+cbuffer ClothPins
+{
+    float4 _Pins[MAX_PINS];
+    uint _PinCount, _PinSampleCount;
+};
+groupshared float3 pinPull[MAX_PINS];
+
+[numthreads(MAX_PINS,1,1)]
+void HoldPins(uint lane : SV_GroupIndex)
+{
+    if (lane < _PinCount)
+    {
+        float4 pin = _Pins[lane];
+        Patch bind = _Binding[_PinSamples[lane].vertex];
+        float3 held = _Pos[bind.a];
+        held = bind.c < 0 ? held + bind.offset : PlaceOnPatch(bind.offset, held, _Pos[bind.b], _Pos[bind.c]);
+        float3 delta = pin.xyz - held;
+        pinPull[lane] = delta * min(1, pin.w / max(1e-9, length(delta)));
+    }
+    GroupMemoryBarrierWithGroupSync();
+    for (uint i = lane; i < _PinSampleCount; i += MAX_PINS)
+    {
+        PinSample held = _PinSamples[i];
+        if (held.weight == 0) continue;
+        // Limit returns supported cloth only slowly, so the pull itself must stay within range.
+        Particle node = _Nodes[held.particle];
+        float3 goal = Goal(node.source);
+        float3 d = _Pos[held.particle] - goal;
+        float range = max(node.radius, length(d));
+        d += held.weight * pinPull[held.pin];
+        _Pos[held.particle] = goal + d * min(1, range / max(1e-9, length(d)));
+    }
 }
 
 [numthreads(64,1,1)]

@@ -42,7 +42,10 @@ namespace Illusion.Cloth
 
         public void SetAcceleration(Vector3 acceleration) => solver.SetAcceleration(acceleration);
 
-        public void SetPinned(int particle, bool pinned) => solver.SetPinned(particle, pinned);
+        // Replaces all pins. Call once per frame before Advance to move their targets.
+        public void SetPins(ReadOnlySpan<ClothPin> pins) => solver.Pins.Set(pins);
+
+        public bool CanPin(int vertex) => solver.Pins.CanPin(vertex);
 
         public void Reset(Vector3[] skin, Vector3[] body)
         {
@@ -69,16 +72,18 @@ namespace Illusion.Cloth
             {
                 remainder -= interval;
                 if (Math.Abs(remainder) < 1e-8) remainder = 0;
+                float t = (float)(1 - remainder / elapsed);
+                solver.Pins.BeginStep(t);
                 if (remainder == 0) solver.Simulate(skin, body);
                 else
                 {
-                    float t = (float)(1 - remainder / elapsed);
                     Interpolate(lastSkin, skin, skinSample, t);
                     Interpolate(lastBody, body, bodySample, t);
                     solver.Simulate(skinSample, bodySample);
                 }
                 Steps++;
             }
+            solver.Pins.EndFrame();
             solver.Reconstruct(skin, body, (float)remainder);
 #if UNITY_EDITOR
             Statistics.RecordSteps(Steps - before);

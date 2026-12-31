@@ -41,12 +41,13 @@ namespace Illusion.Cloth
         readonly XpbdTopology graph;
         readonly XpbdSurface surface;
         readonly List<GraphicsBuffer> owned = new();
-        readonly GraphicsBuffer initial, world, nodes;
+        readonly GraphicsBuffer initial, world;
+        internal readonly XpbdPins Pins;
         GraphicsBuffer skinFrom, skinTo, bodyFrom, bodyTo;
         readonly int[] anchors;
         readonly Vector3[] lastAnchors;
         readonly int bodyCount;
-        readonly int seed, freeze, boundary, predict, project, limit, separate, contact, rebuild, sampleEdges, guard;
+        readonly int seed, freeze, boundary, predict, project, hold, limit, separate, contact, rebuild, sampleEdges, guard;
         readonly int relax = -1, weld = -1, resolve = -1, recover = -1, stitch = -1;
         readonly int stitchCount;
         static readonly int RelaxPass = Shader.PropertyToID("_RelaxPass");
@@ -113,8 +114,9 @@ namespace Illusion.Cloth
                 shader.SetFloat("_Separation", input.Spacing);
                 if (input.Spacing > 0) shader.SetFloat("_InvCell", .5f / input.Spacing);
 
-                nodes = Buffer(p, 36, input.Particles);
-                Bind("_Nodes", nodes, predict, project, limit, separate, contact, rebuild);
+                hold = Kernel("HoldPins");
+                var nodes = Buffer(p, 36, input.Particles);
+                Bind("_Nodes", nodes, predict, project, hold, limit, separate, contact, rebuild);
                 initial = Buffer(p, 12);
                 Bind("_Initial", initial, seed);
                 Bind("_Links", graph.Upload(graph.Edges), project);
@@ -123,10 +125,13 @@ namespace Illusion.Cloth
                     Bind("_Phases", graph.Upload(graph.Projection), project);
                     shader.SetInt("_PhaseCount", graph.Projection.Length);
                     shader.SetInt("_FirstSweep", Phases);
+                    Bind("_Folds", graph.Upload(graph.Folds), project);
+                    Bind("_FoldPhases", graph.Upload(graph.FoldPhases), project);
+                    shader.SetInt("_FoldPhaseCount", graph.FoldPhases.Length);
                 }
                 else Bind("_Lambda", Buffer(graph.Edges.Length, 4), project);
                 var bindings = graph.Upload(graph.Patches);
-                Bind("_Binding", bindings, rebuild, sampleEdges, guard);
+                Bind("_Binding", bindings, hold, rebuild, sampleEdges, guard);
                 Bind("_Segments", graph.Upload(graph.Segments), sampleEdges, guard);
                 Bind("_GuardSamples", Buffer(graph.Segments.Length, 24), sampleEdges, guard);
                 if (!realtime)
@@ -136,7 +141,10 @@ namespace Illusion.Cloth
                     Bind("_Heads", Buffer(buckets, 4), separate);
                     Bind("_Chain", Buffer(p, 16), separate);
                 }
-                Bind("_Pos", Buffer(p, 12), seed, freeze, predict, project, limit, separate, contact);
+                Bind("_Pos", Buffer(p, 12), seed, freeze, predict, project, hold, limit, separate, contact);
+                var pinned = Buffer(XpbdPins.BufferSize(p), XpbdPins.Stride);
+                Bind("_PinSamples", pinned, hold);
+                Pins = new XpbdPins(shader, hold, input, pinned);
                 Bind("_Before", Buffer(p, 12), predict, contact);
                 Bind("_Velocity", Buffer(p, 12), seed, freeze, predict, contact, rebuild);
                 Bind("_Predicted", Buffer(p, 12), limit, contact);
@@ -216,13 +224,6 @@ namespace Illusion.Cloth
             shader.SetVector("_Acceleration", acceleration * (h * h));
         }
 
-        internal void SetPinned(int index, bool pinned)
-        {
-            var particle = input.Particles[index];
-            if (pinned) particle.Freedom = 0;
-            nodes.SetData(new[] { particle }, 0, index, 1);
-        }
-
         int Kernel(string name)
         {
             int index = shader.FindKernel(name);
@@ -286,6 +287,7 @@ namespace Illusion.Cloth
             bool moving = travel > 5e-6f;
             for (int i = 0; !moving && i < anchors.Length; i++)
                 moving = XpbdTopology.Squared(lastAnchors[i] - skin[anchors[i]]) > 4e-10f;
+            moving |= Pins.ConsumeMotion(target - origin);
             idle = moving ? 0 : idle + Interval;
             float rest = Mathf.Clamp01((idle - .28f) * 2);
             float speed = travel / Interval;
@@ -303,6 +305,7 @@ namespace Illusion.Cloth
                 float t = (float)j / substeps;
                 Vector3 center = origin * (1 - t) + target * t;
                 SetBoundary(t, (float)(j - 1) / substeps, center, previous);
+                Pins.Place(t, (float)(j - 1) / substeps, center, previous, substeps);
                 var shift = center - previous;
                 shader.SetVector("_InertialDelta", (lastShift - shift) * .86f);
                 SolveSubstep();
@@ -341,6 +344,7 @@ namespace Illusion.Cloth
                             foreach (int phase in graph.RigidPhases) Batch(project, graph.PhaseOffsets, phase);
                     }
                 }
+                Pins.Hold();
                 Dispatch(limit, input.Particles.Length);
             }
             if (input.Spacing > 0)
@@ -360,9 +364,12 @@ namespace Illusion.Cloth
             Simulate(skin, body, seedPositions);
             shader.SetBuffer(predict, "_SkinFrom", skinTo);
             shader.SetBuffer(limit, "_SkinFrom", skinTo);
+            shader.SetBuffer(hold, "_SkinFrom", skinTo);
             shader.SetVector("_InertialDelta", Vector3.zero);
             shader.SetFloat("_Keep", 0);
             shader.SetFloat("_Retention", 0);
+            Pins.Restart();
+            Pins.Place(1, 1, origin, origin, substeps);
             using (ClothProfilerSamplers.Simulation.Auto())
                 for (int pass = 0; pass < 12; pass++) SolveSubstep();
             Dispatch(freeze, input.Particles.Length);
@@ -385,7 +392,9 @@ namespace Illusion.Cloth
             shader.SetBuffer(predict, "_SkinFrom", skinFrom);
             shader.SetBuffer(predict, "_SkinTo", skinTo);
             shader.SetBuffer(limit, "_SkinFrom", skinFrom);
+            shader.SetBuffer(hold, "_SkinFrom", skinFrom);
             shader.SetBuffer(limit, "_SkinTo", skinTo);
+            shader.SetBuffer(hold, "_SkinTo", skinTo);
             shader.SetBuffer(boundary, "_BodyFrom", bodyFrom);
             shader.SetBuffer(boundary, "_BodyTo", bodyTo);
 

@@ -167,15 +167,16 @@ namespace Illusion.Cloth
 
             var links = new List<XpbdPattern.Link>();
             var opposite = new Dictionary<(int, int), int>();
-            var hinges = new List<(int, int)>();
+            var folds = new List<XpbdPattern.Fold>();
             var tri = proxy.Triangles;
             for (int i = 0; i < tri.Length; i += 3)
             for (int j = 0; j < 3; j++)
             {
                 int a = tri[i + j], b = tri[i + (j + 1) % 3], c = tri[i + (j + 2) % 3];
+                int from = a, to = b;
                 if (a > b) (a, b) = (b, a);
                 if (opposite.TryGetValue((a, b), out int d))
-                    hinges.Add(c < d ? (c, d) : (d, c));
+                    folds.Add(new XpbdPattern.Fold { A = from, B = to, C = c, D = d, Response = profile.BendResponse });
                 else
                 {
                     opposite.Add((a, b), c);
@@ -189,12 +190,21 @@ namespace Illusion.Cloth
                 if (opposite.TryAdd(a < b ? (a, b) : (b, a), -1))
                     Connect(a, b, profile.StretchResponse, true);
             }
-            foreach (var edge in hinges)
+            var bends = new Dictionary<(int, int), int>();
+            for (int i = 0; i < folds.Count; i++)
+            {
+                var fold = folds[i];
+                var edge = fold.C < fold.D ? (fold.C, fold.D) : (fold.D, fold.C);
+                int count = links.Count;
                 if (opposite.TryAdd(edge, -1)) Connect(edge.Item1, edge.Item2, profile.BendResponse);
+                if (links.Count > count) bends.Add(edge, count);
+                fold.Link = bends.GetValueOrDefault(edge, -1);
+                folds[i] = fold;
+            }
 
             var pattern = new XpbdPattern(roots, source.Length, links.Count, bodyFaces, faces, spacing)
             {
-                Islands = islands, Stitches = joins
+                Islands = islands, Stitches = joins, Folds = folds.ToArray()
             };
             links.CopyTo(pattern.Links);
             Array.Copy(worn, pattern.Rest, worn.Length);
