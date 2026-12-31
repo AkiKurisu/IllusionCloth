@@ -7,7 +7,7 @@
 
 Use `XpbdSchedule.Realtime` for animated characters. For asynchronous fitting, `XpbdFitCache.Prepare` returns a disposable request. Create a separate playback per wearer from the completed fit.
 
-Use `XpbdSchedule.SmallSteps` for the playground at Earth gravity. The constructor that accepts iterations and a response limit runs the two-substep reference schedule.
+`XpbdSchedule.SmallSteps` is the slower schedule of the verification fixtures. The constructor that accepts iterations and a response limit runs the two-substep reference schedule.
 
 Open **Window → Analysis → Illusion Cloth Timings** in Play Mode. The frame totals combine measured passes without adding nested work twice. Expand a garment to inspect its fit, simulation load and GPU buffers. Instance times cover simulation and reconstruction, not skinning or shared publication. **Ready** includes queue and activation time. **Reset** clears the timing history without restarting the cloth.
 
@@ -50,5 +50,23 @@ publisher.Publish(context, garment, Matrix4x4.TRS(root.position, root.rotation, 
 ```
 
 Call `Reset` again after a teleport or a jump in the animation. Dispose the publisher and the playback when the garment is removed.
+
+## Paint weights at run time
+
+The painter window needs [Ceres](https://github.com/AkiKurisu/Ceres) 1.3.0 or later. Without it the `Illusion.Cloth.Painter` assembly is left out and the rest of the package works as usual.
+
+1. Implement `IClothPaintTarget` for your garment. `Preview` fits and applies a profile to the running cloth, and `Save` also stores it.
+2. Open the window with the `ClothPainter` asset from the package's `Runtime/Painter/Assets` folder and a `PanelSettings` asset of your own.
+3. Call `Update` every frame, and dispose the painter once `Active` turns false.
+
+```csharp
+painter = new ClothPainter(painterResources, panelSettings, target);
+```
+
+Skip your own mouse and keyboard input while `BlocksPointer` or `BlocksKeyboard` returns true. `PlaygroundPaintTarget` in this repository is a small complete example.
+
+To build a different window, use `ClothPaintDocument` for brushes and undo and `ClothPaintViewport` for drawing and picking. Neither needs Ceres.
+
+## Shaders
 
 The solver and publish shaders are `ClothXpbd.compute` and `XpbdPublish.compute` in the package's `Shaders/Xpbd` folder.
