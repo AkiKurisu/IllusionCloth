@@ -1,6 +1,6 @@
 #pragma kernel Publish
 #pragma target 5.0
-#pragma use_dxc
+#pragma use_dxc dx12
 
 StructuredBuffer<float3> _World;
 StructuredBuffer<uint> _Offsets;

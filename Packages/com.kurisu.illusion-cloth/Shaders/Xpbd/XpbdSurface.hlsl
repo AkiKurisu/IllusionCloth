@@ -1,6 +1,11 @@
 #ifndef XPBD_SURFACE_INCLUDED
 #define XPBD_SURFACE_INCLUDED
 
+// Unity cannot compile double precision for Vulkan.
+#if defined(XPBD_REALTIME) || defined(SHADER_API_VULKAN)
+#define XPBD_SINGLE_PRECISION
+#endif
+
 struct SurfaceNode
 {
     uint start, count, right, skip, firstLeaf, leaves;
@@ -30,6 +35,10 @@ StructuredBuffer<float3> _SurfacePrevious, _SurfaceCurrent, _SurfaceNormals;
 StructuredBuffer<uint> _SurfaceFaces, _SurfaceOrder, _SurfaceOffsets, _SurfaceIncident, _SurfaceSchedule;
 StructuredBuffer<SurfaceNode> _SurfaceNodes;
 StructuredBuffer<SurfaceBox> _SurfaceBounds;
+// A refit group reads boxes its other threads wrote, which Vulkan only guarantees for coherent buffers.
+#ifdef SHADER_API_VULKAN
+globallycoherent
+#endif
 RWStructuredBuffer<SurfaceBox> _SurfaceBoundsOutput;
 RWStructuredBuffer<float3> _SurfaceNormalOutput;
 uint _SurfaceNodeCount, _SurfaceVertexCount, _SurfaceLevelStart, _SurfaceLevelCount;
@@ -72,7 +81,7 @@ void SurfaceNormals(uint3 id : SV_DispatchThreadID)
     float squared = SurfaceDotF(sum, sum);
     if (squared > 0)
     {
-#ifdef XPBD_REALTIME
+#ifdef XPBD_SINGLE_PRECISION
         sum *= rsqrt(squared);
 #else
         sum *= (float)(1.0L / RefinedRoot(squared));
@@ -142,7 +151,7 @@ void SurfaceRefit(uint3 id : SV_DispatchThreadID)
     }
 }
 
-#ifdef XPBD_REALTIME
+#ifdef XPBD_SINGLE_PRECISION
 typedef float QueryScalar;
 typedef float3 QueryPoint;
 #else
@@ -272,7 +281,7 @@ bool SurfaceResult(SurfaceCandidate best, out float3 hit, out float3 n, out floa
         + _SurfaceNormals[ids.y] * (float)best.u + _SurfaceNormals[ids.z] * (float)best.v;
     float3 chosen = SurfaceDotF(smoothNormal, face) > 0 ? smoothNormal : face;
     float squared = SurfaceDotF(chosen, chosen);
-#ifdef XPBD_REALTIME
+#ifdef XPBD_SINGLE_PRECISION
     n = chosen * rsqrt(squared);
 #else
     precise double inverse = 1.0L / (double)(float)RefinedRoot(squared);

@@ -25,8 +25,8 @@
 #pragma kernel WeldSurface
 #pragma multi_compile_local _ XPBD_COUPLED XPBD_REALTIME
 #pragma target 5.0
-#pragma use_dxc
-#pragma only_renderers d3d11
+#pragma use_dxc dx12
+#pragma only_renderers d3d11 vulkan
 
 #include "XpbdSurface.hlsl"
 
@@ -70,7 +70,7 @@ uint _ParticleCount, _RenderCount, _BodyCount, _Begin, _Batch, _FirstPass, _Mask
 float _H, _Keep, _Retention, _T, _LastT, _Separation, _InvCell;
 float3 _Center, _LastCenter, _InertialDelta, _Acceleration;
 
-#ifdef XPBD_REALTIME
+#ifdef XPBD_SINGLE_PRECISION
 float Divide(float a, float b) { return a / b; }
 float3 DivideVector(float3 a, float b) { return a / b; }
 float Magnitude(float3 value) { return length(value); }

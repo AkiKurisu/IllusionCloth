@@ -22,7 +22,7 @@ Illusion Cloth simulates skirts and other garments with extended position-based 
 # Requirements
 
 - Unity 6000.7
-- Windows with Direct3D 12
+- Direct3D 12 or Vulkan with compute shaders
 
 # Install
 

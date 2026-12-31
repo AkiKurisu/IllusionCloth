@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.18.0 |
+| Version | 0.19.0 |
 | Status | Living |
 | Date | 2026-12-31 |
 
@@ -11,6 +11,7 @@ The Unity package, standalone playground and verification fixtures share one GPU
 ## Package and host
 
 - The runtime package uses the Unity 6.7 engine APIs for fitting, moving triangle contacts, simulation, mesh writeback and per-pass timings. It does not require a particular render pipeline, game framework, garment type or bone naming convention.
+- The solver and mesh writeback run on Direct3D 12 and Vulkan with the same kernels and projection order. Every schedule uses single precision on Vulkan, so numerical acceptance of the reference schedules stays on Direct3D 12. Creating a simulation fails on a device that cannot run a required kernel, so the host can keep the original garment motion.
 - The host supplies readable meshes, surface parameters and collision triangles in outward winding order. Free space needs no collision mesh. The interactive playground, independent references and capture tools stay outside the package.
 - Simulate in world space. Skinned vertices are relative to the root bone's translation and rotation, or to the renderer if there is no root bone. Apply world scale once to the fitted rest shape. The skinned buffer already includes scale.
 - Use fixed simulation intervals subdivided into steps. Repeated rendering from other cameras must not advance the simulation again. A paused frame can publish geometry without advancing time. Reset discontinuous motion rather than treating a teleport as velocity.
