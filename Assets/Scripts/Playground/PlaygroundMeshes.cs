@@ -50,10 +50,9 @@ namespace Illusion.Cloth.Playground
             }
         }
 
-        public static Mesh PleatedSkirt(string name, bool highRes, out float[] freedom)
+        public static Mesh LegLiftSkirt(out float[] freedom)
         {
-            int segU = highRes ? 64 : 32;
-            int segV = highRes ? 28 : 14;
+            const int segU = 64, segV = 28;
             const float topY = 0.92f, skirtLen = 0.44f, topR = 0.135f, botR = 0.215f;
             var verts = new Vector3[segU * (segV + 1)];
             var uvs = new Vector2[verts.Length];
@@ -77,7 +76,7 @@ namespace Illusion.Cloth.Playground
                 }
             }
             AddTubeTriangles(tris, 0, segU, segV);
-            return SingleBoneMesh(name, verts, uvs, tris.ToArray());
+            return SingleBoneMesh("SkirtLegLift_64x28", verts, uvs, tris.ToArray());
         }
 
         static Mesh SingleBoneMesh(string name, Vector3[] verts, Vector2[] uvs, int[] tris)
@@ -96,52 +95,76 @@ namespace Illusion.Cloth.Playground
             return mesh;
         }
 
-        public static Mesh Mannequin(Transform[] bones)
+        /// <summary>Builds an accordion-pleated skirt around the hips of a body in world space.</summary>
+        public static Mesh PleatedSkirt(Vector3[] body, out float[] freedom)
         {
-            var verts = new List<Vector3>();
-            var tris = new List<int>();
-            var weights = new List<BoneWeight>();
+            const int pleats = 30, panel = 3, sides = pleats * 2 * panel, rows = 24;
+            const float top = 1.035f, length = .34f, slab = .025f;
+            const float ease = .006f, flare = .075f, depth = .017f, reach = .3f;
 
-            void AddCapsulePart(Vector3 a, Vector3 b, float rA, float rB, int boneIdx)
+            var center = Vector2.zero;
+            int near = 0;
+            foreach (var p in body)
             {
-                const int segU = 18, segV = 12;
-                int baseV = verts.Count;
-                Vector3 axis = (b - a).normalized;
-                Vector3 side = Vector3.Cross(axis, Mathf.Abs(axis.x) < 0.8f ? Vector3.right : Vector3.forward).normalized;
-                Vector3 fwd = Vector3.Cross(axis, side);
-
-                for (int v = 0; v <= segV; v++)
-                {
-                    float t = (float)v / segV;
-                    Vector3 c = Vector3.Lerp(a, b, t);
-                    float capFactor = 1f;
-                    if (t < 0.15f) capFactor = Mathf.Sqrt(Mathf.Max(0.02f, 1f - Mathf.Pow((0.15f - t) / 0.15f, 2f)));
-                    else if (t > 0.85f) capFactor = Mathf.Sqrt(Mathf.Max(0.02f, 1f - Mathf.Pow((t - 0.85f) / 0.15f, 2f)));
-                    float r = Mathf.Lerp(rA, rB, t) * capFactor;
-                    for (int u = 0; u < segU; u++)
-                    {
-                        float ang = (float)u / segU * Mathf.PI * 2f;
-                        verts.Add(c + (side * Mathf.Cos(ang) + fwd * Mathf.Sin(ang)) * r);
-                        weights.Add(new BoneWeight { boneIndex0 = boneIdx, weight0 = 1f });
-                    }
-                }
-                AddTubeTriangles(tris, baseV, segU, segV);
+                if (Mathf.Abs(p.y - top) > slab || Mathf.Abs(p.x) > reach) continue;
+                center += new Vector2(p.x, p.z);
+                near++;
             }
+            center /= near;
 
-            AddCapsulePart(new Vector3(0f, 0.84f, 0f), new Vector3(0f, 1.24f, 0f), 0.105f, 0.090f, 0);
-            AddCapsulePart(new Vector3(-0.075f, 0.84f, 0f), new Vector3(-0.075f, 0.34f, 0f), 0.068f, 0.050f, 2);
-            AddCapsulePart(new Vector3(0.075f, 0.84f, 0f), new Vector3(0.075f, 0.34f, 0f), 0.068f, 0.050f, 4);
+            var radius = new float[sides];
+            var slice = new float[sides];
+            var verts = new Vector3[(sides + 1) * (rows + 1)];
+            var uvs = new Vector2[verts.Length];
+            freedom = new float[verts.Length];
+            for (int row = 0; row <= rows; row++)
+            {
+                float t = (float)row / rows, y = top - t * length;
+                HullRadii(body, center, y, slab, reach, slice);
+                for (int i = 0; i < sides; i++)
+                    radius[i] = Mathf.Max(radius[i] + flare / rows, slice[i] + ease);
 
-            var mesh = new Mesh { name = "ProceduralBodyMesh" };
-            mesh.SetVertices(verts);
-            mesh.SetTriangles(tris, 0);
-            mesh.RecalculateNormals();
-            mesh.boneWeights = weights.ToArray();
-            var bindposes = new Matrix4x4[bones.Length];
-            for (int i = 0; i < bones.Length; i++) bindposes[i] = bones[i].worldToLocalMatrix;
-            mesh.bindposes = bindposes;
-            mesh.RecalculateBounds();
-            return mesh;
+                for (int i = 0; i <= sides; i++)
+                {
+                    int side = i % sides;
+                    float angle = -side * 2 * Mathf.PI / sides;
+                    float fold = Mathf.PingPong((float)side / panel, 1);
+                    float r = radius[side] + fold * depth * Mathf.SmoothStep(.12f, 1, t);
+                    int v = row * (sides + 1) + i;
+                    verts[v] = new Vector3(center.x + Mathf.Cos(angle) * r, y, center.y + Mathf.Sin(angle) * r);
+                    uvs[v] = new Vector2((float)i / (2 * panel), 1 - t);
+                    freedom[v] = Mathf.Clamp01((t - .06f) / .3f);
+                }
+            }
+            return SingleBoneMesh("Pleated Skirt", verts, uvs, GridTriangles(sides, rows));
+        }
+
+        // Distance from the centre to the convex outline of the body slice, so the skirt bridges the legs.
+        static void HullRadii(Vector3[] body, Vector2 center, float y, float slab, float reach, float[] radii)
+        {
+            const int directions = 72;
+            var support = new float[directions];
+            foreach (var p in body)
+            {
+                if (Mathf.Abs(p.y - y) > slab || Mathf.Abs(p.x) > reach) continue;
+                var q = new Vector2(p.x, p.z) - center;
+                for (int d = 0; d < directions; d++)
+                {
+                    float a = d * 2 * Mathf.PI / directions;
+                    support[d] = Mathf.Max(support[d], q.x * Mathf.Cos(a) + q.y * Mathf.Sin(a));
+                }
+            }
+            for (int i = 0; i < radii.Length; i++)
+            {
+                float angle = -i * 2 * Mathf.PI / radii.Length;
+                float r = float.PositiveInfinity;
+                for (int d = 0; d < directions; d++)
+                {
+                    float c = Mathf.Cos(angle - d * 2 * Mathf.PI / directions);
+                    if (c > .2f) r = Mathf.Min(r, support[d] / c);
+                }
+                radii[i] = r;
+            }
         }
 
         public static Mesh Fold(out float[] freedom)

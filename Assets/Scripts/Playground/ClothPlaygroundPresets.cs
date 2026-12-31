@@ -8,15 +8,15 @@ namespace Illusion.Cloth.Playground
 {
     public enum PlaygroundPresetId
     {
-        SquareHang = 0,
-        SphereDrape = 1,
-        SkirtLegLift = 2,
-        SelfCollisionFold = 3,
-        WindFlag = 4,
-        MovingBody = 5
+        Character,
+        Sphere,
+        Flag,
+        Fold,
+        Hang,
+        LegLift
     }
 
-    public sealed class PlaygroundPresetRig
+    sealed class PlaygroundPresetRig
     {
         public PlaygroundPresetId Id;
         public string Title;
@@ -32,16 +32,15 @@ namespace Illusion.Cloth.Playground
         public Transform DraggableSphere;
         public float SphereRadius;
         public Transform LeftThighVisual;
-        public Transform LeftThighBone;
         public Vector3 LeftHipPivot;
         public float ThighLength;
         public float LegRadius;
         public CoreCapsuleData[] StaticCapsules = Array.Empty<CoreCapsuleData>();
-        public SkinnedMeshRenderer LiveBodyRenderer;
-        public Mesh BodyMesh;
+        public PlaygroundCharacter Character;
 
         public void DestroyOwnedAssets()
         {
+            Character?.Dispose();
             if (Root != null)
             {
                 var mats = new HashSet<Material>();
@@ -55,28 +54,74 @@ namespace Illusion.Cloth.Playground
             }
 
             ClothPlaygroundPresets.SafeDestroy(ClothMesh);
-            ClothPlaygroundPresets.SafeDestroy(BodyMesh);
             ClothPlaygroundPresets.SafeDestroy(Root);
             ClothMesh = null;
-            BodyMesh = null;
             Root = null;
         }
     }
 
-    public static class ClothPlaygroundPresets
+    static class ClothPlaygroundPresets
     {
-        public static PlaygroundPresetRig Build(PlaygroundPresetId id, Transform parent, bool highResSkirt = false)
+        public static PlaygroundPresetRig Build(PlaygroundPresetId id, Transform parent, GameObject mannequin,
+            AnimationClip[] motions) => id switch
         {
-            return id switch
+            PlaygroundPresetId.Character => BuildCharacter(parent, mannequin, motions),
+            PlaygroundPresetId.Sphere => BuildSphereDrape(parent),
+            PlaygroundPresetId.Flag => BuildWindFlag(parent),
+            PlaygroundPresetId.Fold => BuildSelfCollisionFold(parent),
+            PlaygroundPresetId.Hang => BuildSquareHang(parent),
+            PlaygroundPresetId.LegLift => BuildSkirtLegLift(parent),
+            _ => throw new ArgumentOutOfRangeException(nameof(id))
+        };
+
+        private static PlaygroundPresetRig BuildCharacter(Transform parent, GameObject mannequin, AnimationClip[] motions)
+        {
+            var root = new GameObject("Preset_Character");
+            root.transform.SetParent(parent, false);
+
+            var figure = UnityEngine.Object.Instantiate(mannequin, root.transform);
+            var bodyRenderer = figure.GetComponentInChildren<SkinnedMeshRenderer>();
+            var pelvis = Array.Find(bodyRenderer.bones, b => b.name == "pelvis");
+            var body = bodyRenderer.sharedMesh.vertices;
+            XpbdPlayback.TransformSamples(body, bodyRenderer.transform.localToWorldMatrix);
+
+            var mesh = PlaygroundMeshes.PleatedSkirt(body, out var freedom);
+            var rest = mesh.vertices;
+            mesh.bindposes = new[] { pelvis.worldToLocalMatrix };
+            var skirt = CreateSkinnedClothObject("Cloth_Skirt", root.transform, mesh, CreateSkirtMaterial(), pelvis);
+
+            return new PlaygroundPresetRig
             {
-                PlaygroundPresetId.SquareHang => BuildSquareHang(parent),
-                PlaygroundPresetId.SphereDrape => BuildSphereDrape(parent),
-                PlaygroundPresetId.SkirtLegLift => BuildSkirtLegLift(parent, highResSkirt),
-                PlaygroundPresetId.SelfCollisionFold => BuildSelfCollisionFold(parent),
-                PlaygroundPresetId.WindFlag => BuildWindFlag(parent),
-                PlaygroundPresetId.MovingBody => BuildMovingBody(parent, highResSkirt),
-                _ => BuildSquareHang(parent)
+                Id = PlaygroundPresetId.Character,
+                Title = "Pleated skirt",
+                Root = root,
+                ClothRenderer = skirt,
+                ClothMesh = mesh,
+                Freedom = freedom,
+                Character = new PlaygroundCharacter(figure.GetComponent<Animator>(), bodyRenderer, pelvis, motions, rest),
+                CameraTarget = new Vector3(0f, .92f, 0f),
+                CameraDistance = 2.9f,
+                CameraAngles = new Vector2(-28f, 4f)
             };
+        }
+
+        private static Material CreateSkirtMaterial()
+        {
+            const int size = 256;
+            var tex = new Texture2D(4, size, TextureFormat.RGBA32, true) { wrapModeU = TextureWrapMode.Repeat, wrapModeV = TextureWrapMode.Clamp };
+            var px = new Color[4 * size];
+            for (int y = 0; y < size; y++)
+            {
+                float v = (y + .5f) / size;
+                bool stripe = v is > .075f and < .105f or > .135f and < .15f;
+                for (int x = 0; x < 4; x++) px[y * 4 + x] = stripe ? new Color(.87f, .85f, .80f) : new Color(.25f, .33f, .44f);
+            }
+            tex.SetPixels(px);
+            tex.Apply(true);
+            var mat = CreateSolidMaterial(Color.white, .2f);
+            mat.SetTexture("_BaseMap", tex);
+            mat.SetFloat("_Cull", (float)CullMode.Off);
+            return mat;
         }
 
         private static Material CreateFabricMaterial(Color tint)
@@ -121,8 +166,8 @@ namespace Illusion.Cloth.Playground
 
             return new PlaygroundPresetRig
             {
-                Id = PlaygroundPresetId.SquareHang,
-                Title = "1. Square Hang (20x20)",
+                Id = PlaygroundPresetId.Hang,
+                Title = "Hanging cloth",
                 ReferenceCaseName = "square_hang_20x20",
                 Root = root,
                 ClothRenderer = smr,
@@ -144,7 +189,7 @@ namespace Illusion.Cloth.Playground
             var freedom = new float[mesh.vertexCount];
             Array.Fill(freedom, 1f);
 
-            var smr = CreateSkinnedClothObject("Cloth_SphereDrape", root.transform, mesh, CreateFabricMaterial(new Color(0.84f, 0.42f, 0.36f)));
+            var smr = CreateSkinnedClothObject("Cloth_SphereDrape", root.transform, mesh, CreateFabricMaterial(new Color(0.66f, 0.43f, 0.38f)));
 
             var sphereGo = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             sphereGo.name = "InteractiveSphere";
@@ -155,8 +200,8 @@ namespace Illusion.Cloth.Playground
 
             return new PlaygroundPresetRig
             {
-                Id = PlaygroundPresetId.SphereDrape,
-                Title = "2. Sphere Drape (24x24)",
+                Id = PlaygroundPresetId.Sphere,
+                Title = "Sphere drape",
                 ReferenceCaseName = "sphere_drape_24x24",
                 Root = root,
                 ClothRenderer = smr,
@@ -170,13 +215,13 @@ namespace Illusion.Cloth.Playground
             };
         }
 
-        private static PlaygroundPresetRig BuildSkirtLegLift(Transform parent, bool highRes)
+        private static PlaygroundPresetRig BuildSkirtLegLift(Transform parent)
         {
             var root = new GameObject("Preset_SkirtLegLift");
             root.transform.SetParent(parent, false);
 
-            Mesh mesh = PlaygroundMeshes.PleatedSkirt(highRes ? "SkirtLegLift_64x28" : "SkirtLegLift_32x14", highRes, out var freedom);
-            var smr = CreateSkinnedClothObject("Cloth_PleatedSkirt", root.transform, mesh, CreateFabricMaterial(new Color(0.95f, 0.94f, 0.98f)));
+            Mesh mesh = PlaygroundMeshes.LegLiftSkirt(out var freedom);
+            var smr = CreateSkinnedClothObject("Cloth_PleatedSkirt", root.transform, mesh, CreateFabricMaterial(new Color(0.50f, 0.58f, 0.70f)));
 
             Vector3 pelvisA = new Vector3(0f, 0.88f, 0f);
             Vector3 pelvisB = new Vector3(0f, 1.15f, 0f);
@@ -187,16 +232,16 @@ namespace Illusion.Cloth.Playground
             float thighLen = 0.44f;
             float legR = 0.062f;
 
-            Color bodyColor = new Color(0.82f, 0.68f, 0.62f);
+            Color bodyColor = new Color(0.66f, 0.65f, 0.62f);
             CreateVisualCapsule("TorsoVisual", root.transform, pelvisA, pelvisB, pelvisR, bodyColor);
             CreateVisualCapsule("RightLegVisual", root.transform, rHip, rKnee, legR, bodyColor);
-            var leftLegVis = CreateVisualCapsule("LeftLegVisual", root.transform, lHip, lHip + Vector3.down * thighLen, legR, new Color(0.88f, 0.66f, 0.58f));
+            var leftLegVis = CreateVisualCapsule("LeftLegVisual", root.transform, lHip, lHip + Vector3.down * thighLen, legR, bodyColor);
 
             return new PlaygroundPresetRig
             {
-                Id = PlaygroundPresetId.SkirtLegLift,
-                Title = highRes ? "3. Pleated Skirt High-Res (1856v)" : "3. Pleated Skirt + Leg Lift (480v)",
-                ReferenceCaseName = highRes ? "skirt_leglift_highres" : "skirt_leglift_cylinder",
+                Id = PlaygroundPresetId.LegLift,
+                Title = "Leg lift",
+                ReferenceCaseName = "skirt_leglift_highres",
                 Root = root,
                 ClothRenderer = smr,
                 ClothMesh = mesh,
@@ -212,7 +257,7 @@ namespace Illusion.Cloth.Playground
                 },
                 CameraTarget = new Vector3(0f, 0.68f, 0.08f),
                 CameraDistance = 1.55f,
-                CameraAngles = new Vector2(48f, 14f)
+                CameraAngles = new Vector2(112f, 12f)
             };
         }
 
@@ -222,12 +267,12 @@ namespace Illusion.Cloth.Playground
             root.transform.SetParent(parent, false);
 
             Mesh mesh = PlaygroundMeshes.Fold(out var freedom);
-            var smr = CreateSkinnedClothObject("Cloth_SelfFold", root.transform, mesh, CreateFabricMaterial(new Color(0.55f, 0.78f, 0.65f)));
+            var smr = CreateSkinnedClothObject("Cloth_SelfFold", root.transform, mesh, CreateFabricMaterial(new Color(0.52f, 0.62f, 0.55f)));
 
             return new PlaygroundPresetRig
             {
-                Id = PlaygroundPresetId.SelfCollisionFold,
-                Title = "4. Self-Collision Floor Fold",
+                Id = PlaygroundPresetId.Fold,
+                Title = "Falling cloth",
                 Root = root,
                 ClothRenderer = smr,
                 ClothMesh = mesh,
@@ -244,13 +289,13 @@ namespace Illusion.Cloth.Playground
             root.transform.SetParent(parent, false);
 
             Mesh mesh = PlaygroundMeshes.Flag(out var freedom);
-            var smr = CreateSkinnedClothObject("Cloth_WindFlag", root.transform, mesh, CreateFabricMaterial(new Color(0.28f, 0.56f, 0.90f)));
+            var smr = CreateSkinnedClothObject("Cloth_WindFlag", root.transform, mesh, CreateFabricMaterial(new Color(0.38f, 0.52f, 0.68f)));
             CreateVisualCylinder("FlagPole", root.transform, new Vector3(-0.61f, 0.0f, 0f), new Vector3(-0.61f, 1.72f, 0f), 0.018f, new Color(0.45f, 0.47f, 0.52f));
 
             return new PlaygroundPresetRig
             {
-                Id = PlaygroundPresetId.WindFlag,
-                Title = "5. Wind Flag",
+                Id = PlaygroundPresetId.Flag,
+                Title = "Flag in the wind",
                 Root = root,
                 ClothRenderer = smr,
                 ClothMesh = mesh,
@@ -261,70 +306,16 @@ namespace Illusion.Cloth.Playground
             };
         }
 
-        private static PlaygroundPresetRig BuildMovingBody(Transform parent, bool highRes)
-        {
-            var root = new GameObject("Preset_MovingBody");
-            root.transform.SetParent(parent, false);
-
-            var hips = new GameObject("Hips").transform;
-            hips.SetParent(root.transform, false);
-            hips.localPosition = new Vector3(0f, 0.88f, 0f);
-
-            var rLeg = new GameObject("RightUpLeg").transform;
-            rLeg.SetParent(hips, false);
-            rLeg.localPosition = new Vector3(-0.075f, -0.06f, 0f);
-            var rKnee = new GameObject("RightKnee").transform;
-            rKnee.SetParent(rLeg, false);
-            rKnee.localPosition = new Vector3(0f, -0.44f, 0f);
-
-            var lLeg = new GameObject("LeftUpLeg").transform;
-            lLeg.SetParent(hips, false);
-            lLeg.localPosition = new Vector3(0.075f, -0.06f, 0f);
-            var lKnee = new GameObject("LeftKnee").transform;
-            lKnee.SetParent(lLeg, false);
-            lKnee.localPosition = new Vector3(0f, -0.44f, 0f);
-
-            var spine = new GameObject("Chest").transform;
-            spine.SetParent(hips, false);
-            spine.localPosition = new Vector3(0f, 0.30f, 0f);
-
-            Transform[] bodyBones = { hips, spine, rLeg, rKnee, lLeg, lKnee };
-            Mesh bodyMesh = PlaygroundMeshes.Mannequin(bodyBones);
-            var bodyGo = new GameObject("ProceduralSkinnedBody");
-            bodyGo.transform.SetParent(root.transform, false);
-            var bodySmr = bodyGo.AddComponent<SkinnedMeshRenderer>();
-            bodySmr.sharedMesh = bodyMesh;
-            bodySmr.bones = bodyBones;
-            bodySmr.rootBone = hips;
-            bodySmr.updateWhenOffscreen = true;
-            bodySmr.sharedMaterial = CreateSolidMaterial(new Color(0.84f, 0.70f, 0.63f), 0.35f);
-
-            Mesh skirtMesh = PlaygroundMeshes.PleatedSkirt(highRes ? "Skirt_MovingBody_64x28" : "Skirt_MovingBody_32x14", highRes, out var freedom);
-            var clothSmr = CreateSkinnedClothObject("Cloth_MovingBodySkirt", root.transform, skirtMesh, CreateFabricMaterial(new Color(0.96f, 0.90f, 0.96f)));
-
-            return new PlaygroundPresetRig
-            {
-                Id = PlaygroundPresetId.MovingBody,
-                Title = "6. Moving Skinned Body",
-                Root = root,
-                ClothRenderer = clothSmr,
-                ClothMesh = skirtMesh,
-                Freedom = freedom,
-                LeftThighBone = lLeg,
-                LiveBodyRenderer = bodySmr,
-                BodyMesh = bodyMesh,
-                CameraTarget = new Vector3(0f, 0.72f, 0.08f),
-                CameraDistance = 1.65f,
-                CameraAngles = new Vector2(46f, 14f)
-            };
-        }
-
-        private static SkinnedMeshRenderer CreateSkinnedClothObject(string name, Transform parent, Mesh mesh, Material mat)
+        private static SkinnedMeshRenderer CreateSkinnedClothObject(string name, Transform parent, Mesh mesh, Material mat,
+            Transform rootBone = null)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
-            var rootBone = new GameObject("ClothRootBone").transform;
-            rootBone.SetParent(go.transform, false);
+            if (!rootBone)
+            {
+                rootBone = new GameObject("ClothRootBone").transform;
+                rootBone.SetParent(go.transform, false);
+            }
 
             var smr = go.AddComponent<SkinnedMeshRenderer>();
             smr.sharedMesh = mesh;

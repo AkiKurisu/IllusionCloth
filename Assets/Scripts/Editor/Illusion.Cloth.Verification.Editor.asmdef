@@ -3,7 +3,8 @@
     "rootNamespace": "Illusion.Cloth.Verification.Editor",
     "references": [
         "GUID:19cb67a767e0baa479755f9b86a567fa",
-        "GUID:f3d4a0974d288a64d8a0d7fd6e78acbe"
+        "GUID:f3d4a0974d288a64d8a0d7fd6e78acbe",
+        "Illusion.Cloth.Painter"
     ],
     "includePlatforms": [
         "Editor"

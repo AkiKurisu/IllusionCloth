@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.19.0 |
+| Version | 0.20.0 |
 | Status | Living |
 | Date | 2026-12-31 |
 
@@ -45,9 +45,11 @@ The Unity package, standalone playground and verification fixtures share one GPU
 
 ## Standalone playground
 
-- Use the Universal Render Pipeline at every quality level. Start with the pleated skirt and animated leg. The hanging panel, sphere drape, skirt lift, floor fold, wind flag and moving skinned body all use the live fit, playback and publication path. The solver must be identifiable in the Game view.
-- Run the playground and standard fixtures at normal Earth gravity with four substeps per 60 Hz interval, four projections per constraint and uncapped material response. The calibrated two-substep, two-iteration schedule is a separate comparison. Moving fixtures supply triangle positions, never cloth trajectories. Dragging the cloth supplies a temporary pin. User pins can be removed without changing authored weights. Reset restores the starting pose and clears interaction state.
-- In this schedule, blend partially attached predictions toward the current skin before solving links. For each substep, use a local supporting plane at the incoming particle position to keep link corrections from crossing the moving surface. Accumulate support for tangential friction and finish against the triangle mesh. This local approximation does not guarantee continuous collision detection.
+- Use the Universal Render Pipeline at every quality level. Start with a character in a pleated skirt that can stand, walk, jog and dance, so the first view shows the intended use. The sphere drape, wind flag, floor fold, hanging panel and leg lift are separate scenes. All of them use the live fit, playback and publication path.
+- The character and its motions may be redistributed with the repository. Its skirt collides with the skinned body mesh, and the body advances on the same clock as the cloth. Simulation can be switched off to compare the skirt with skinning alone.
+- Dragging the cloth supplies a temporary pin, and holding a modifier on release keeps it. Pins placed on the character follow its hips. User pins can be removed together without changing authored weights. Weights can be painted while the character moves, and they last until the scene changes. Moving fixtures supply triangle positions, never cloth trajectories. Reset restores the starting pose and clears pins.
+- The playground runs the real-time schedule at normal Earth gravity. Schedule, proxy reduction, self-separation and the local reference are diagnostic choices, kept apart from the everyday controls.
+- The small-step schedule used by the standard fixtures takes four substeps per 60 Hz interval, four projections per constraint and uncapped material response at Earth gravity. The calibrated two-substep, two-iteration schedule is a separate comparison. In the small-step schedule, blend partially attached predictions toward the current skin before solving links. For each substep, use a local supporting plane at the incoming particle position to keep link corrections from crossing the moving surface. Accumulate support for tangential friction and finish against the triangle mesh. This local approximation does not guarantee continuous collision detection.
 - If the proxy has fewer vertices than the visible cloth, relax reconstructed edges toward their fitted lengths after skin blending in the small-step schedule. Preserve pinned samples and respect the local contact planes. This display correction must not feed positions or momentum into the simulation.
 - Advancing a paused simulation by one frame consumes one fixed interval. Paused redraws and extra cameras must leave the step count unchanged. Measure simulation, reconstruction and publication separately. Do not read back geometry continuously for display.
 - Fabric is visible from both sides. An optional local reference can overlay the live result without writing depth. The playground and benchmarks require neither recorded trajectories nor external executables.

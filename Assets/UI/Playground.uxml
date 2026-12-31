@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:ceres="Ceres.UIElements">
+    <Style src="project://database/Packages/com.kurisu.ceres/Runtime/UIElements/Themes/CeresNeutral.uss" />
+    <Style src="Playground.uss" />
+    <ui:VisualElement name="play-panel" class="ceres-ui play-panel">
+        <ui:Label text="Illusion Cloth" class="play-title" />
+        <ui:VisualElement name="play-scenes" class="play-scenes" />
+        <ui:ScrollView class="play-options" horizontal-scroller-visibility="Hidden">
+            <ui:VisualElement name="play-character" class="play-section">
+                <ui:Label text="Motion" class="play-heading" />
+                <ui:VisualElement name="play-motions" class="play-row" />
+                <ceres:UIToolkitToggle name="play-simulate" text="Simulate cloth" value="true" />
+            </ui:VisualElement>
+            <ui:VisualElement name="play-leg" class="play-section">
+                <ceres:UIToolkitToggle name="play-animate-leg" text="Animate leg" value="true" />
+                <ceres:UIToolkitSlider name="play-leg-angle" label="Angle" high-value="80" class="play-slider" />
+            </ui:VisualElement>
+            <ui:VisualElement name="play-ball" class="play-section">
+                <ceres:UIToolkitToggle name="play-move-sphere" text="Move sphere" />
+            </ui:VisualElement>
+            <ui:VisualElement name="play-fabric" class="play-section">
+                <ui:Label text="Fabric" class="play-heading" />
+                <ui:VisualElement name="play-fabrics" class="play-row" />
+                <ceres:UIToolkitSlider name="play-bend" label="Bend" high-value="1" class="play-slider" />
+            </ui:VisualElement>
+            <ceres:UIToolkitSlider name="play-wind" label="Wind" low-value="-20" high-value="20" class="play-slider" />
+            <ui:VisualElement class="play-section">
+                <ceres:UIToolkitButton name="play-paint" text="Paint weights" />
+                <ceres:UIToolkitButton name="play-release" text="Release pins" class="play-stacked" />
+            </ui:VisualElement>
+            <ui:Foldout text="Solver" value="false" class="play-section play-solver">
+                <ui:VisualElement name="play-schedules" class="play-row" />
+                <ceres:UIToolkitToggle name="play-reduce" text="Reduce proxy" value="true" />
+                <ceres:UIToolkitToggle name="play-separate" text="Self-collision" value="true" />
+                <ceres:UIToolkitToggle name="play-reference" text="Recorded reference" />
+                <ui:Label name="play-stats" class="play-stats" />
+            </ui:Foldout>
+        </ui:ScrollView>
+        <ui:VisualElement class="play-row play-transport">
+            <ceres:UIToolkitButton name="play-pause" text="Pause" class="play-grow" />
+            <ceres:UIToolkitButton name="play-step" text="Step" class="play-grow" />
+            <ceres:UIToolkitButton name="play-reset" text="Reset" class="play-grow" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:Label name="play-hint" class="ceres-ui play-hint" picking-mode="Ignore" text="Drag the cloth to pull it. Hold Shift as you let go to pin it.  Right-drag to orbit, scroll to zoom, H to hide this." />
+</ui:UXML>

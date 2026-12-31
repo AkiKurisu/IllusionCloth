@@ -3,7 +3,9 @@
     "rootNamespace": "Illusion.Cloth.Playground",
     "references": [
         "GUID:d6c122666b0c46e44947fe1b3abdeedf",
-        "GUID:19cb67a767e0baa479755f9b86a567fa"
+        "GUID:19cb67a767e0baa479755f9b86a567fa",
+        "Illusion.Cloth.Painter",
+        "GUID:12811f7972105e849863d7bb4d114e77"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
