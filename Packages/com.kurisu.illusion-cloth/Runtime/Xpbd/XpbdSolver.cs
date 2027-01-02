@@ -188,6 +188,7 @@ namespace Illusion.Cloth
                         relax = Kernel(compactRelax ? "RelaxGraph" : "RelaxSurface");
                         Bind("_Supports", supports, relax);
                         Bind("_World", world, relax);
+                        Bind("_Binding", bindings, relax);
                         Bind("_NeighborStart", graph.Upload(graph.NeighborStarts), relax);
                         Bind("_Neighbors", graph.Upload(graph.Neighbors), relax);
                         if (!compactRelax) Bind("_Scratch", Buffer(n, 12), relax);

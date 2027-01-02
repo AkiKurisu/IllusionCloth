@@ -32,7 +32,7 @@ namespace Illusion.Cloth
         public readonly Vector3[] Rest;
         public readonly float Spacing;
         internal readonly int[] SurfaceRoots;
-        internal int[] Islands;
+        internal int[] Islands, Weld;
         internal Fold[] Folds = System.Array.Empty<Fold>();
         internal Vector2Int[] Stitches = System.Array.Empty<Vector2Int>();
 

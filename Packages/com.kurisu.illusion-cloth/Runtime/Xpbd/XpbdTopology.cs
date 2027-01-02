@@ -30,7 +30,7 @@ namespace Illusion.Cloth
         {
             public int A, B, C;
             public Vector3 Offset;
-            public float Weight, Gap;
+            public float Weight, Gap, Radius;
         }
 
         sealed class Phase
@@ -341,6 +341,7 @@ namespace Illusion.Cloth
             readonly XpbdPattern data;
             readonly Dictionary<int, (int start, int end)> ranges = new();
             readonly Point[] points;
+            readonly XpbdReach reach;
             readonly ByAxis order = new();
 
             Vector3 origin, offset, u;
@@ -350,6 +351,7 @@ namespace Illusion.Cloth
             public BindingSearch(XpbdPattern data)
             {
                 this.data = data;
+                if (data.Weld != null) reach = new XpbdReach(data);
                 var nodes = data.Particles;
                 points = new Point[nodes.Length];
                 var panels = new Dictionary<int, List<int>>();
@@ -399,20 +401,21 @@ namespace Illusion.Cloth
                 var nodes = data.Particles;
                 origin = data.Rest[i];
                 a = b = -1;
-                a = Find(range);
+                a = Find(i, range);
                 if (a < 0) throw new ArgumentException("No binding particle on this panel.");
                 origin = nodes[a].Rest;
                 offset = data.Rest[i] - origin;
                 var patch = new Patch
                 {
-                    A = a, B = -1, C = -1, Offset = offset, Weight = data.Weights[i], Gap = data.Gaps[i]
+                    A = a, B = -1, C = -1, Offset = offset, Weight = data.Weights[i], Gap = data.Gaps[i],
+                    Radius = XpbdFitter.Radius(data.Weights[i])
                 };
                 if (best <= 1e-12f || patch.Weight == 0) return patch;
 
-                b = Find(range);
+                b = Find(i, range);
                 if (b < 0) throw new ArgumentException("Missing distinct binding edge");
                 u = Unit(nodes[b].Rest - origin);
-                int c = Find(range);
+                int c = Find(i, range);
                 if (c < 0) return patch;
                 var n = Unit(Cross(u, nodes[c].Rest - origin));
                 patch.B = b;
@@ -421,10 +424,16 @@ namespace Illusion.Cloth
                 return patch;
             }
 
-            int Find((int start, int end) range)
+            int Find(int vertex, (int start, int end) range)
             {
                 limit = best = float.PositiveInfinity;
                 chosen = -1;
+                if (reach != null)
+                {
+                    foreach (var (particle, distance) in reach[vertex])
+                        Test(particle, data.Particles[particle].Rest - origin, distance * distance);
+                    if (chosen >= 0) return chosen;
+                }
                 Search(range.start, range.end);
                 return chosen;
             }
@@ -458,17 +467,21 @@ namespace Illusion.Cloth
             void Test(int i)
             {
                 ref var node = ref points[i];
-                int j = node.Index;
-                if (j == a || j == b) return;
                 var v = node.Rest - origin;
+                Test(node.Index, v, Squared(a < 0 ? v : offset - v));
+            }
+
+            void Test(int j, Vector3 v, float away)
+            {
+                if (j == a || j == b) return;
                 if ((float)(v.x * v.x) > limit || (float)(v.y * v.y) > limit || (float)(v.z * v.z) > limit) return;
                 float d = Squared(v);
                 if (d > limit) return;
-                float score = d;
+                float score = a < 0 ? away : d;
                 if (a >= 0)
                 {
                     if (d < 1e-10f) return;
-                    score = (float)(d + 2 * Squared(offset - v));
+                    score = (float)(d + 2 * away);
                     if (b >= 0)
                     {
                         if (score > limit) return;

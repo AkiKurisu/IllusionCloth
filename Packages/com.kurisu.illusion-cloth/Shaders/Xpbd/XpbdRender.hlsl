@@ -162,6 +162,11 @@ float3 RelaxPoint(uint i, uint iteration, float3 previous, bool grouped)
         {
             float4 plane = _Supports[i].plane;
             p += (dense ? .26 : 1) * max(0, plane.w - dot(plane.xyz, p)) * plane.xyz;
+#ifdef XPBD_REALTIME
+            // Smoothing must not carry the hem of a nearly fixed panel out of its range.
+            float3 away = p - _SkinTo[i];
+            p -= away * max(0, 1 - _Binding[i].radius / max(1e-9, length(away)));
+#endif
         }
     }
     return p;

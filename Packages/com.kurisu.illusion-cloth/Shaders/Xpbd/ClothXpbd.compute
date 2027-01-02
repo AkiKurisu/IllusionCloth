@@ -52,7 +52,7 @@ struct Patch
 {
     int a, b, c;
     float3 offset;
-    float weight, gap;
+    float weight, gap, radius;
 };
 
 StructuredBuffer<Particle> _Nodes;

@@ -6,6 +6,13 @@ namespace Illusion.Cloth
 {
     public static class XpbdFitter
     {
+        // How far the cloth may move from the skinned pose, in meters.
+        internal static float Radius(float freedom)
+        {
+            float loose = Mathf.Max(0, freedom - .6f);
+            return freedom >= 1 ? float.PositiveInfinity : .08f * freedom + 2.8f * loose * loose;
+        }
+
         static int[] BuildWeldMap(Vector3[] source, Vector3[] fitted, float tolerance)
         {
             var map = new int[source.Length];
@@ -204,7 +211,7 @@ namespace Illusion.Cloth
 
             var pattern = new XpbdPattern(roots, source.Length, links.Count, bodyFaces, faces, spacing)
             {
-                Islands = islands, Stitches = joins, Folds = folds.ToArray()
+                Islands = islands, Weld = weld, Stitches = joins, Folds = folds.ToArray()
             };
             links.CopyTo(pattern.Links);
             Array.Copy(worn, pattern.Rest, worn.Length);
@@ -214,11 +221,10 @@ namespace Illusion.Cloth
             {
                 var sample = profile[source[i]];
                 float w = weights[i];
-                float loose = Mathf.Max(0, w - .6f);
                 pattern.Particles[i] = new XpbdPattern.Particle
                 {
                     Source = source[i], Rest = worn[source[i]], Freedom = w,
-                    Radius = w >= 1 ? float.PositiveInfinity : .08f * w + 2.8f * loose * loose,
+                    Radius = Radius(w),
                     Decay = sample.Decay, Friction = sample.Friction, Gap = sample.Gap
                 };
             }
