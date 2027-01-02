@@ -167,6 +167,8 @@ float3 ProjectSupport(uint i, float3 p)
 }
 #endif
 
+#include "XpbdWind.hlsl"
+
 [numthreads(64,1,1)]
 void Predict(uint3 id : SV_DispatchThreadID, uint3 group : SV_GroupID, uint lane : SV_GroupIndex)
 {
@@ -197,6 +199,7 @@ void Predict(uint3 id : SV_DispatchThreadID, uint3 group : SV_GroupID, uint lane
     }
     precise float3 v = _Velocity[i] * (_Keep * max(0, 1 - node.decay * _H));
     precise float3 result = p + v * _H + _Acceleration + _InertialDelta;
+    if (_Wind.w > 0) result += WindAt(p + _Center) * (_H * _H);
 #if defined(XPBD_COUPLED) || defined(XPBD_REALTIME)
 #ifdef XPBD_REALTIME
     if (supported)
@@ -218,12 +221,17 @@ bool ProjectPair(Link e, float wa, float wb, bool sweep, inout float lambda, ino
     precise float3 d = b - a;
     float length = Magnitude(d);
 #ifdef XPBD_REALTIME
-    if (sweep && length <= e.rest + .004) return false;
+    // Easing in keeps taut cloth from snapping back and forth around a threshold.
+    float share = sweep ? saturate((length - e.rest - .002) / .004) : 1;
+    if (share == 0) return false;
 #endif
     if (length < 1e-8 || wa + wb == 0) return false;
     float alpha = Divide(e.compliance, _H * _H);
     precise float numerator = -(length - e.rest + alpha * lambda);
     float delta = Divide(numerator, wa + wb + alpha);
+#ifdef XPBD_REALTIME
+    delta *= share;
+#endif
     precise float updated = lambda + delta;
     lambda = updated;
     precise float3 correction = d * Divide(delta, length);

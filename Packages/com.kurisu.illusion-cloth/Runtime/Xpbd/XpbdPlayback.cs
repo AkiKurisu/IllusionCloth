@@ -42,6 +42,9 @@ namespace Illusion.Cloth
 
         public void SetAcceleration(Vector3 acceleration) => solver.SetAcceleration(acceleration);
 
+        // The waves advance with simulated time and restart on Reset.
+        public void SetWind(ClothWind wind) => solver.SetWind(wind);
+
         // Replaces all pins. Call once per frame before Advance to move their targets.
         public void SetPins(ReadOnlySpan<ClothPin> pins) => solver.Pins.Set(pins);
 

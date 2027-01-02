@@ -91,7 +91,7 @@ namespace Illusion.Cloth
             public ClothProfile Profile;
             public ClothMeshDecimator.Result? Proxy;
             public readonly CancellationTokenSource Queue = new();
-            public int Users;
+            public int Users, Nodes;
             public volatile bool Started;
             public Task<XpbdFit> Work;
 
@@ -152,8 +152,9 @@ namespace Illusion.Cloth
         }
 
         public Request Prepare(Mesh mesh, Vector3[] worn, ClothProfile profile, int[] bodyFaces,
-            Vector2Int[] stitches)
+            Vector2Int[] stitches, int nodes = 0)
         {
+            if (nodes == 0) nodes = targetNodes;
             var vertices = mesh.vertices;
             var faces = mesh.triangles;
             ClothMeshDecimator.Result? proxy = null;
@@ -165,7 +166,7 @@ namespace Illusion.Cloth
                     recent.RemoveAt(i);
                     continue;
                 }
-                if (!hit.SameSurface(mesh, vertices, faces, worn, profile, bodyFaces, stitches)) continue;
+                if (hit.Nodes != nodes || !hit.SameSurface(mesh, vertices, faces, worn, profile, bodyFaces, stitches)) continue;
                 if (hit.Profile.StretchResponse == profile.StretchResponse &&
                     hit.Profile.BendResponse == profile.BendResponse &&
                     SameBits(hit.Profile.Vertices, profile.Vertices))
@@ -183,7 +184,7 @@ namespace Illusion.Cloth
                 Source = vertices, Faces = faces, Worn = (Vector3[])worn.Clone(), Profile = profile,
                 BodyFaces = (int[])bodyFaces.Clone(), Stitches = (Vector2Int[])stitches.Clone(),
                 Bones = mesh.GetAllBoneWeights().ToArray(), Counts = mesh.GetBonesPerVertex().ToArray(),
-                Proxy = proxy
+                Proxy = proxy, Nodes = nodes
             };
             entry.Work = Task.Run(() => Build(entry));
             recent.Add(entry);
@@ -209,7 +210,7 @@ namespace Illusion.Cloth
                 long start = System.Diagnostics.Stopwatch.GetTimestamp();
 #endif
                 var pattern = XpbdFitter.Fit(entry.Source, entry.Faces, entry.Counts, entry.Bones,
-                    entry.Worn, entry.Profile, entry.BodyFaces, targetNodes, spacing, entry.Stitches, ref entry.Proxy);
+                    entry.Worn, entry.Profile, entry.BodyFaces, entry.Nodes, spacing, entry.Stitches, ref entry.Proxy);
                 if (pattern.Particles.Length > maxNodes)
                     throw new ArgumentException("Too many particles after fitting.");
                 var fit = new XpbdFit(pattern);

@@ -52,12 +52,15 @@ namespace Illusion.Cloth
         readonly int stitchCount;
         static readonly int RelaxPass = Shader.PropertyToID("_RelaxPass");
         static readonly int StretchOnly = Shader.PropertyToID("_StretchOnly");
+        static readonly int WindPush = Shader.PropertyToID("_Wind");
+        static readonly int WindShape = Shader.PropertyToID("_WindShape");
         readonly int iterations, substeps;
         readonly float h;
         readonly bool realtime, groupDisplay, compactRelax;
         bool disposed;
         Vector3 origin, lastShift, lastAcceleration;
-        float idle;
+        ClothWind wind;
+        float idle, windSpeed, windPhase;
 
 #if UNITY_EDITOR
         internal XpbdTopology Graph => graph;
@@ -224,6 +227,21 @@ namespace Illusion.Cloth
             shader.SetVector("_Acceleration", acceleration * (h * h));
         }
 
+        internal void SetWind(ClothWind value)
+        {
+            if (wind.Equals(value)) return;
+            wind = value;
+            idle = 0;
+            float strength = wind.Acceleration.magnitude;
+            windSpeed = strength > 0 ? 1.5f + 2.2f * Mathf.Sqrt(strength) : 0;
+            Vector4 push = wind.Acceleration;
+            push.w = strength;
+            shader.SetVector(WindPush, push);
+            PlaceWind();
+        }
+
+        void PlaceWind() => shader.SetVector(WindShape, new Vector4(wind.Gust, wind.Flutter, windPhase));
+
         int Kernel(string name)
         {
             int index = shader.FindKernel(name);
@@ -288,6 +306,7 @@ namespace Illusion.Cloth
             for (int i = 0; !moving && i < anchors.Length; i++)
                 moving = XpbdTopology.Squared(lastAnchors[i] - skin[anchors[i]]) > 4e-10f;
             moving |= Pins.ConsumeMotion(target - origin);
+            moving |= windSpeed > 0;
             idle = moving ? 0 : idle + Interval;
             float rest = Mathf.Clamp01((idle - .28f) * 2);
             float speed = travel / Interval;
@@ -308,6 +327,11 @@ namespace Illusion.Cloth
                 Pins.Place(t, (float)(j - 1) / substeps, center, previous, substeps);
                 var shift = center - previous;
                 shader.SetVector("_InertialDelta", (lastShift - shift) * .86f);
+                if (windSpeed > 0)
+                {
+                    windPhase += windSpeed * h;
+                    PlaceWind();
+                }
                 SolveSubstep();
                 lastShift = shift;
                 previous = center;
@@ -402,6 +426,8 @@ namespace Illusion.Cloth
             if (seedPositions != null)
             {
                 idle = 0;
+                windPhase = 0;
+                PlaceWind();
                 lastShift = Vector3.zero;
                 initial.SetData(seedPositions);
                 if (bodyCount != 0) bodyFrom.SetData(body);

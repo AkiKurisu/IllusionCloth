@@ -42,6 +42,12 @@ pins.Add(new ClothPin(vertex, target));
 playback.SetPins(pins.ToArray());
 ```
 
+Blow on it with a world-space push in m/s², a gust amount and a crosswise flutter. Pass `default` for still air:
+
+```csharp
+playback.SetWind(new ClothWind(Vector3.right * 2f, gust: .5f, flutter: .6f));
+```
+
 Publish before rendering, from `RenderPipelineManager.beginContextRendering`:
 
 ```csharp
