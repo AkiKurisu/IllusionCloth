@@ -69,6 +69,12 @@ The painter window needs [Ceres](https://github.com/AkiKurisu/Ceres) 1.3.0 or la
 painter = new ClothPainter(painterResources, panelSettings, target);
 ```
 
+To show the painter inside a window of your own, pass a container element instead of the panel settings. Your window then supplies the title and a way back, and `Update` takes the scale of your panel.
+
+```csharp
+painter = new ClothPainter(painterResources, container, target);
+```
+
 Skip your own mouse and keyboard input while `BlocksPointer` or `BlocksKeyboard` returns true. `PlaygroundPaintTarget` in this repository is a small complete example.
 
 To build a different window, use `ClothPaintDocument` for brushes and undo and `ClothPaintViewport` for drawing and picking. Neither needs Ceres.

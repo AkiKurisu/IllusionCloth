@@ -263,7 +263,35 @@
     {
       "id": "cloth.help.gestures",
       "data": {
-        "text": "左ドラッグ\n\nShift＋左クリック\n\n右ドラッグ\n\n中ドラッグ\n\nホイール\n\nZ\n\nShift＋Z",
+        "text": "左ドラッグ\n\nShift＋左クリック\n\n右ドラッグ\n\n中ドラッグ\n\nホイール／ピンチ\n\nZ\n\nShift＋Z",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.tool.brush",
+      "data": {
+        "text": "塗る",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.tool.sample",
+      "data": {
+        "text": "取得",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.tool.orbit",
+      "data": {
+        "text": "回転",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.tool.pan",
+      "data": {
+        "text": "移動",
         "note": ""
       }
     }

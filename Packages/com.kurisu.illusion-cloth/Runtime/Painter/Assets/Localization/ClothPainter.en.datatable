@@ -263,7 +263,35 @@
     {
       "id": "cloth.help.gestures",
       "data": {
-        "text": "Left drag\n\nShift + click\n\nRight drag\n\nMiddle drag\n\nMouse wheel\n\nZ\n\nShift + Z",
+        "text": "Left drag\n\nShift + click\n\nRight drag\n\nMiddle drag\n\nMouse wheel / pinch\n\nZ\n\nShift + Z",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.tool.brush",
+      "data": {
+        "text": "Brush",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.tool.sample",
+      "data": {
+        "text": "Sample",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.tool.orbit",
+      "data": {
+        "text": "Rotate",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.tool.pan",
+      "data": {
+        "text": "Pan",
         "note": ""
       }
     }

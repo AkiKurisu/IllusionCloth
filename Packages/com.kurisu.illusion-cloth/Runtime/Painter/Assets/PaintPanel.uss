@@ -24,7 +24,7 @@
 }
 .paint-handle { flex-direction: row; flex-grow: 1; height: 100%; min-width: 0; align-items: center; margin-right: var(--ceres-space-md); }
 .paint-title { font-size: var(--ceres-type-title); -unity-font-style: bold; }
-.paint-owner, .paint-garment {
+.paint-owner {
     color: var(--ceres-text-secondary);
     min-width: 0;
     margin: 0 var(--ceres-space-md);
@@ -46,7 +46,10 @@
     border-radius: var(--ceres-radius-control);
     overflow: hidden;
 }
-.paint-garment { flex-grow: 1; -unity-text-align: middle-center; }
+.paint-modes { flex-grow: 1; margin-left: var(--ceres-space-sm); justify-content: center; }
+.ceres-ui .paint-modes > .paint-tab { min-width: 52px; padding: 0 var(--ceres-space-sm); }
+.ceres-touch .paint-overlay { height: 48px; }
+.ceres-touch .paint-view { top: 48px; }
 .paint-overlay { height: 40px; padding: 0 var(--ceres-space-md); }
 .paint-view {
     position: absolute;
@@ -96,3 +99,10 @@
 .paint-status { color: var(--ceres-text-secondary); flex-grow: 1; flex-basis: 0; margin: 0 var(--ceres-space-md); white-space: normal; -unity-text-align: middle-right; }
 .paint-status.paint-warning { color: var(--ceres-warning); }
 .ceres-ui .paint-save { min-width: 92px; }
+.paint-embedded { position: relative; width: auto; height: auto; flex-grow: 1; background-color: rgba(0, 0, 0, 0); border-width: 0; }
+.paint-embedded > .paint-head { display: none; }
+.paint-narrow .paint-toolbar { height: auto; flex-wrap: wrap; padding: var(--ceres-space-sm) 0; }
+.paint-narrow .paint-body { flex-direction: column; }
+.paint-narrow .paint-left { flex-shrink: 0; flex-basis: 55%; }
+.paint-narrow .paint-tools { width: auto; flex-shrink: 1; margin: var(--ceres-space-md) 0 0; }
+.paint-narrow .paint-rule { margin: var(--ceres-space-sm) 0; }

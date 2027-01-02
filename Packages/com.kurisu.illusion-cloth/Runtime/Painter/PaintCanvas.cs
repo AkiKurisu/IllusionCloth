@@ -15,6 +15,10 @@ namespace Illusion.Cloth.Painter
         [UIToolkitQuery] Button decay;
         [UIToolkitQuery] Button gap;
         [UIToolkitQuery] Button home;
+        [UIToolkitQuery] Button brush;
+        [UIToolkitQuery] Button sample;
+        [UIToolkitQuery] Button orbit;
+        [UIToolkitQuery] Button pan;
         [UIToolkitQuery] Toggle wire;
         [UIToolkitQuery] VisualElement view;
         [UIToolkitQuery] VisualElement ring;
@@ -27,6 +31,8 @@ namespace Illusion.Cloth.Painter
         [UIToolkitQuery] Slider value;
         [UIToolkitQuery] Slider strength;
         [UIToolkitQuery] Slider radius;
+
+        enum Tool { Brush, Sample, Orbit, Pan }
 
         static readonly Color32[] Palette =
         {
@@ -41,11 +47,12 @@ namespace Illusion.Cloth.Painter
         readonly Color32[] colors;
         readonly Texture2D ramp;
         readonly Action beforeStroke, afterStroke;
-        readonly Button[] tabs;
+        readonly Button[] tabs, tools;
         ClothPaintChannel channel;
-        int pointer = -1;
+        Tool tool, gesture;
+        int pointer = -1, second = -1;
         int button;
-        Vector2 last;
+        Vector2 last, lastSecond;
         float pixelScale = 1;
         float Factor => channel == ClothPaintChannel.Gap ? 1000 : 1;
 
@@ -57,6 +64,7 @@ namespace Illusion.Cloth.Painter
             this.beforeStroke = beforeStroke;
             this.afterStroke = afterStroke;
             tabs = new[] { freedom, friction, decay, gap };
+            tools = new[] { brush, sample, orbit, pan };
             colors = new Color32[target.Mesh.vertexCount];
             for (int i = 0; i < colors.Length; ++i)
             {
@@ -79,7 +87,7 @@ namespace Illusion.Cloth.Painter
             scope.Callback<PointerDownEvent>(view, Down);
             scope.Callback<PointerMoveEvent>(view, Move);
             scope.Callback<PointerUpEvent>(view, Up);
-            scope.Callback<PointerCaptureOutEvent>(view, e => { if (pointer == e.pointerId) CancelGesture(); });
+            scope.Callback<PointerCaptureOutEvent>(view, e => { if (pointer == e.pointerId || second == e.pointerId) CancelGesture(); });
             scope.Callback<PointerLeaveEvent>(view, _ => HideCursor());
             scope.Callback<BlurEvent>(view, _ => CancelGesture());
             scope.Callback<WheelEvent>(view, Wheel);
@@ -90,7 +98,20 @@ namespace Illusion.Cloth.Painter
                 var selected = (ClothPaintChannel)i;
                 scope.Click(tabs[i], () => Select(selected));
             }
+            for (int i = 0; i < tools.Length; i++)
+            {
+                var selected = (Tool)i;
+                scope.Click(tools[i], () => Use(selected));
+            }
+            Use(Tool.Brush);
             Select(ClothPaintChannel.Freedom);
+        }
+
+        void Use(Tool next)
+        {
+            tool = next;
+            for (int i = 0; i < tools.Length; i++)
+                tools[i].EnableInClassList("paint-selected", i == (int)tool);
         }
 
         public bool Focused => view.panel?.focusController.focusedElement == view;
@@ -155,16 +176,23 @@ namespace Illusion.Cloth.Painter
 
         void Down(PointerDownEvent e)
         {
-            if (pointer >= 0 || e.button < 0 || e.button > 2 || !view.contentRect.Contains(e.localPosition)) return;
+            if (e.button < 0 || e.button > 2 || !view.contentRect.Contains(e.localPosition)) return;
+            if (pointer >= 0)
+            {
+                if (second < 0 && e.pointerType == UnityEngine.UIElements.PointerType.touch) BeginPinch(e);
+                return;
+            }
             view.Focus();
             last = e.localPosition;
             button = e.button;
-            if (button == 0)
+            gesture = button == 1 ? Tool.Orbit : button == 2 ? Tool.Pan : e.shiftKey ? Tool.Sample : tool;
+            if (gesture is Tool.Brush or Tool.Sample)
             {
                 if (!viewport.Pick(last, out int tri, out var point, out int vertex)) return;
-                if (e.shiftKey)
+                if (gesture == Tool.Sample)
                 {
                     value.value = document.Value(channel, vertex) * Factor;
+                    Use(Tool.Brush);
                     Cursor(last, vertex);
                     return;
                 }
@@ -179,9 +207,36 @@ namespace Illusion.Cloth.Painter
             e.StopPropagation();
         }
 
+        void BeginPinch(PointerDownEvent e)
+        {
+            CancelStroke();
+            second = e.pointerId;
+            lastSecond = e.localPosition;
+            view.CapturePointer(second);
+            e.StopPropagation();
+        }
+
+        void Pinch(int id, Vector2 local)
+        {
+            if (id != pointer && id != second) return;
+            Vector2 center = (last + lastSecond) * .5f;
+            float span = Vector2.Distance(last, lastSecond);
+            if (id == pointer) last = local;
+            else lastSecond = local;
+            Vector2 moved = (last + lastSecond) * .5f;
+            viewport.Pan(moved - center);
+            viewport.Zoom(moved, Vector2.Distance(last, lastSecond) / Mathf.Max(1, span));
+            Draw();
+        }
+
         void Move(PointerMoveEvent e)
         {
             Vector2 local = e.localPosition;
+            if (second >= 0)
+            {
+                Pinch(e.pointerId, local);
+                return;
+            }
             if (pointer < 0)
             {
                 if (viewport.Pick(local, out _, out _, out var vertex)) Cursor(local, vertex);
@@ -203,10 +258,10 @@ namespace Illusion.Cloth.Painter
                 return;
             }
             if (!view.contentRect.Contains(last)) last = local;
-            if (button == 0) PaintTo(local);
+            if (gesture == Tool.Brush) PaintTo(local);
             else
             {
-                if (button == 1) viewport.Orbit(local - last);
+                if (gesture == Tool.Orbit) viewport.Orbit(local - last);
                 else viewport.Pan(local - last);
                 Draw();
             }
@@ -231,23 +286,27 @@ namespace Illusion.Cloth.Painter
 
         void Up(PointerUpEvent e)
         {
-            if (pointer == e.pointerId && (button == e.button || e.pressedButtons == 0)) Finish(e.localPosition);
+            if (second >= 0)
+            {
+                if (e.pointerId == pointer || e.pointerId == second) CancelGesture();
+            }
+            else if (pointer == e.pointerId && (button == e.button || e.pressedButtons == 0)) Finish(e.localPosition);
         }
 
         void Finish(Vector2 local)
         {
-            if (button == 0 && last != local) MoveTo(local);
+            if (gesture == Tool.Brush && last != local) MoveTo(local);
             int id = pointer;
             pointer = -1;
             view.ReleasePointer(id);
-            if (button == 0 && document.EndStroke()) afterStroke();
+            if (gesture == Tool.Brush && document.EndStroke()) afterStroke();
         }
 
         void Wheel(WheelEvent e)
         {
             if (pointer < 0 && view.contentRect.Contains(e.localMousePosition))
             {
-                viewport.Zoom(e.localMousePosition, e.delta.y);
+                viewport.Zoom(e.localMousePosition, Mathf.Pow(2, -e.delta.y * .065f));
                 Draw();
                 if (viewport.Pick(e.localMousePosition, out _, out _, out int vertex))
                     Cursor(e.localMousePosition, vertex);
@@ -258,9 +317,15 @@ namespace Illusion.Cloth.Painter
 
         public void CancelGesture()
         {
-            int id = pointer;
-            pointer = -1;
-            if (id >= 0 && view.HasPointerCapture(id)) view.ReleasePointer(id);
+            int first = pointer, other = second;
+            pointer = second = -1;
+            if (first >= 0 && view.HasPointerCapture(first)) view.ReleasePointer(first);
+            if (other >= 0 && view.HasPointerCapture(other)) view.ReleasePointer(other);
+            CancelStroke();
+        }
+
+        void CancelStroke()
+        {
             if (document.InStroke)
             {
                 document.CancelStroke();

@@ -12,6 +12,7 @@ namespace Illusion.Cloth.Painter
         readonly IClothPaintTarget target;
         readonly GameObject host;
         readonly PanelSettings settings;
+        readonly VisualElement embedded;
         readonly PaintPanel panel;
         Vector2 screen;
         float scale;
@@ -50,6 +51,27 @@ namespace Illusion.Cloth.Painter
             }
         }
 
+        /// <summary>Puts the editor inside a window of the host, which supplies the title and the panel scale.</summary>
+        public ClothPainter(ClothPainterResources resources, VisualElement container, IClothPaintTarget target)
+        {
+            this.target = target;
+            try
+            {
+                foreach (var table in resources.texts) LocalizationSystem.AddTable(table);
+                embedded = resources.layout.Instantiate();
+                embedded.style.flexGrow = 1;
+                container.Add(embedded);
+                panel = new PaintPanel(embedded, resources, target, Dismiss);
+                panel.Embed();
+                Application.focusChanged += FocusChanged;
+            }
+            catch
+            {
+                Dispose();
+                throw;
+            }
+        }
+
         void Dismiss()
         {
             closed = true;
@@ -64,7 +86,8 @@ namespace Illusion.Cloth.Painter
             var size = new Vector2(Screen.width, Screen.height);
             if (screen == size && scale == uiScale) return;
             screen = size;
-            settings.scale = scale = uiScale;
+            scale = uiScale;
+            if (settings) settings.scale = scale;
             panel.Layout(screen / scale, scale);
         }
 
@@ -81,6 +104,7 @@ namespace Illusion.Cloth.Painter
             Application.focusChanged -= FocusChanged;
             panel?.Dispose();
             target.Dispose();
+            embedded?.RemoveFromHierarchy();
             if (host) Object.Destroy(host);
             if (settings) Object.Destroy(settings);
         }

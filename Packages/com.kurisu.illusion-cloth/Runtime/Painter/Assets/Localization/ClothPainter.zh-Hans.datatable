@@ -263,7 +263,35 @@
     {
       "id": "cloth.help.gestures",
       "data": {
-        "text": "左键拖动\n\nShift + 左键\n\n右键拖动\n\n中键拖动\n\n滚轮\n\nZ\n\nShift + Z",
+        "text": "左键拖动\n\nShift + 左键\n\n右键拖动\n\n中键拖动\n\n滚轮 / 双指\n\nZ\n\nShift + Z",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.tool.brush",
+      "data": {
+        "text": "画笔",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.tool.sample",
+      "data": {
+        "text": "取样",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.tool.orbit",
+      "data": {
+        "text": "旋转",
+        "note": ""
+      }
+    },
+    {
+      "id": "cloth.tool.pan",
+      "data": {
+        "text": "平移",
         "note": ""
       }
     }

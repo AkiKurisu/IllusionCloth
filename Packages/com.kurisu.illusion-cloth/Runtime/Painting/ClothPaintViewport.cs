@@ -103,10 +103,10 @@ namespace Illusion.Cloth
         Vector2 ToView(Vector2 local) =>
             focus + new Vector2(local.x - size.x * .5f, size.y * .5f - local.y) * UnitsPerPixel;
 
-        public void Zoom(Vector2 local, float wheelY)
+        public void Zoom(Vector2 local, float factor)
         {
             var anchor = ToView(local);
-            zoom = Mathf.Clamp(zoom * Mathf.Pow(2, -wheelY * .065f), .2f, 40);
+            zoom = Mathf.Clamp(zoom * factor, .2f, 40);
             focus += anchor - ToView(local);
         }
 

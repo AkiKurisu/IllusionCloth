@@ -15,7 +15,6 @@ namespace Illusion.Cloth.Painter
         [UIToolkitQuery] VisualElement handle;
         [UIToolkitQuery] VisualElement editor;
         [UIToolkitQuery] Label owner;
-        [UIToolkitQuery] Label garment;
         [UIToolkitQuery] Button help;
         [UIToolkitQuery] VisualElement guide;
         [UIToolkitQuery] Label status;
@@ -37,7 +36,7 @@ namespace Illusion.Cloth.Painter
         readonly IVisualElementScheduledItem materialCommit;
         ClothProfile current;
         string error;
-        bool confirming, saving, positioned;
+        bool confirming, saving, positioned, fixedInHost;
         Vector2 available, dragOffset;
         int drag = -1;
         int captured = -1;
@@ -83,6 +82,14 @@ namespace Illusion.Cloth.Painter
                 Dispose();
                 throw;
             }
+        }
+
+        public void Embed()
+        {
+            fixedInHost = true;
+            panel.AddToClassList("paint-embedded");
+            scope.Callback<GeometryChangedEvent>(panel, e =>
+                panel.EnableInClassList("paint-narrow", e.newRect.width < 640));
         }
 
         // The layout holds localization keys, so it imports without Ceres.
@@ -172,6 +179,7 @@ namespace Illusion.Cloth.Painter
             CancelGesture();
             available = logicalSize;
             canvas.Resize(scale);
+            if (fixedInHost) return;
             if (positioned) Place(panel.layout.position);
             else
             {
@@ -334,8 +342,7 @@ namespace Illusion.Cloth.Painter
 
         void RefreshLanguage()
         {
-            owner.text = target.Wearer;
-            garment.text = target.Garment;
+            owner.text = $"{target.Wearer} · {target.Garment}";
             help.text = LocalizationSystem.Get(guide.style.display.value == DisplayStyle.None ? "cloth.help" : "cloth.canvas");
             canvas.RefreshLanguage();
             RefreshStatus();
